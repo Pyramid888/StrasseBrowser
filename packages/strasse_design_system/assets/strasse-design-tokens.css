@@ -6,6 +6,10 @@
 :root,
 [data-strasse-profile="strasse"] {
   color-scheme: light;
+  --sd-navigation-placement: bottom;
+  --sd-collection-presentation: cards;
+  --sd-menu-presentation: sheet;
+  --sd-surface-treatment: solid;
   --sd-font-family: system-ui, sans-serif;
   --sd-icon-treatment: soft-rounded;
   --sd-accent: #167f78;
@@ -57,6 +61,10 @@
   --sd-blur: 0px;
 }
 [data-strasse-profile="oneui"] {
+  --sd-navigation-placement: bottom;
+  --sd-collection-presentation: cards;
+  --sd-menu-presentation: sheet;
+  --sd-surface-treatment: translucent;
   --sd-font-family: system-ui, sans-serif;
   --sd-icon-treatment: soft-rounded;
   --sd-accent: #3977d5;
@@ -95,6 +103,10 @@
   --sd-blur: 18px;
 }
 [data-strasse-profile="ios"] {
+  --sd-navigation-placement: bottom;
+  --sd-collection-presentation: cards;
+  --sd-menu-presentation: sheet;
+  --sd-surface-treatment: liquid;
   --sd-font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
   --sd-icon-treatment: outline;
   --sd-accent: #007aff;
@@ -133,6 +145,10 @@
   --sd-blur: 24px;
 }
 [data-strasse-profile="material"] {
+  --sd-navigation-placement: bottom;
+  --sd-collection-presentation: cards;
+  --sd-menu-presentation: sheet;
+  --sd-surface-treatment: solid;
   --sd-font-family: Roboto, Arial, sans-serif;
   --sd-icon-treatment: duotone;
   --sd-accent: #1a73e8;
@@ -170,6 +186,10 @@
   --sd-panel-elevation: 2;
 }
 [data-strasse-profile="fluent"] {
+  --sd-navigation-placement: side;
+  --sd-collection-presentation: vertical-list;
+  --sd-menu-presentation: command-surface;
+  --sd-surface-treatment: acrylic;
   --sd-font-family: "Segoe UI", Arial, sans-serif;
   --sd-icon-treatment: fluent;
   --sd-accent: #0078d4;
@@ -208,6 +228,10 @@
   --sd-blur: 14px;
 }
 [data-strasse-profile="retro"] {
+  --sd-navigation-placement: top;
+  --sd-collection-presentation: layered-stack;
+  --sd-menu-presentation: classic-menu;
+  --sd-surface-treatment: skeuomorphic;
   --sd-font-family: "Helvetica Neue", "Segoe UI", sans-serif;
   --sd-icon-treatment: skeuomorphic;
   --sd-accent: #2676b8;
@@ -261,12 +285,40 @@
   --sd-font-family: "Segoe UI", Tahoma, sans-serif;
 }
 
-/* Viewport adaptation remains generic: no application-specific selectors. */
+
 [data-strasse-target="mobile"] {
+  --sd-navigation-placement: bottom;
   --sd-content-inset: 20px;
   --sd-min-tap-target: 44px;
   --sd-control-height: max(var(--sd-control-height), 44px);
   --sd-menu-presentation: sheet;
+}
+[data-strasse-profile="ios"][data-strasse-target="desktop"] {
+  --sd-navigation-placement: integrated;
+  --sd-menu-presentation: popover;
+  --sd-surface-treatment: translucent;
+}
+[data-strasse-profile="fluent"][data-strasse-target="tablet"],
+[data-strasse-profile="fluent"][data-strasse-target="desktop"] {
+  --sd-navigation-placement: side;
+  --sd-collection-presentation: vertical-list;
+}
+[data-strasse-profile="retro"][data-strasse-target="desktop"] {
+  --sd-navigation-placement: top;
+  --sd-collection-presentation: horizontal-strip;
+  --sd-menu-presentation: classic-menu;
+  --sd-surface-treatment: skeuomorphic;
+}
+[data-strasse-profile="oneui"][data-strasse-target="desktop"] {
+  --sd-navigation-placement: top;
+  --sd-collection-presentation: horizontal-strip;
+  --sd-menu-presentation: popover;
+  --sd-surface-treatment: solid;
+}
+[data-strasse-profile="material"][data-strasse-target="desktop"] {
+  --sd-navigation-placement: top;
+  --sd-collection-presentation: horizontal-strip;
+  --sd-menu-presentation: popover;
 }
 [data-strasse-target="tablet"] {
   --sd-content-inset: 26px;
@@ -278,6 +330,7 @@
   --sd-min-tap-target: 32px;
   --sd-menu-presentation: popover;
 }
+
 @media (prefers-color-scheme: dark) {
   :root,
   [data-strasse-profile="strasse"] {
