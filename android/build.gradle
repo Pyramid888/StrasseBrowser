@@ -19,6 +19,14 @@ subprojects {
     project.layout.buildDirectory.value(rootProject.layout.buildDirectory.dir(project.name).get())
 }
 subprojects {
+    if (project.name == "flutter_inappwebview_android") {
+        project.afterEvaluate {
+            project.android.buildTypes.release.minifyEnabled = false
+        }
+    }
+}
+
+subprojects {
     project.evaluationDependsOn(":app")
 }
 

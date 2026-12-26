@@ -95,6 +95,8 @@ flutter {
 dependencies {
     // Moteur de rendu Android : GeckoView (build "omni" avec les bibliothèques Rust requises).
     implementation "org.mozilla.geckoview:geckoview-omni:${geckoviewVersion}"
+    // Override GeckoView’s vulnerable transitive Guava dependency.
+    implementation "com.google.guava:guava:33.7.2-android"
 
     implementation "androidx.appcompat:appcompat:1.7.0"
     implementation "androidx.core:core-ktx:1.15.0"
