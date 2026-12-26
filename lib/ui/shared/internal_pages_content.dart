@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart' as crypto;
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart' hide Actions;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -500,6 +501,32 @@ class _StrasseAboutPageState extends State<StrasseAboutPage> {
   }
 }
 
+class StrasseStorePackage {
+  final String url;
+  final String sha256;
+
+  const StrasseStorePackage({
+    required this.url,
+    required this.sha256,
+  });
+
+  factory StrasseStorePackage.fromJson(Map<String, dynamic> json) {
+    final url = json['url'];
+    final digest = json['sha256'];
+    if (url is! String || digest is! String) {
+      throw const FormatException('Le paquet StrasseStore doit fournir son URL et son empreinte SHA-256.');
+    }
+    final uri = Uri.tryParse(url);
+    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+      throw const FormatException('Les paquets StrasseStore doivent utiliser une URL HTTPS valide.');
+    }
+    if (!RegExp(r'^[0-9a-fA-F]{64}$').hasMatch(digest)) {
+      throw const FormatException('L’empreinte SHA-256 du paquet est invalide.');
+    }
+    return StrasseStorePackage(url: url, sha256: digest.toLowerCase());
+  }
+}
+
 class StrasseStoreAddon {
   final String id;
   final String name;
@@ -507,7 +534,7 @@ class StrasseStoreAddon {
   final String description;
   final String author;
   final List<String> platforms;
-  final Map<String, String> packages;
+  final Map<String, StrasseStorePackage> packages;
 
   const StrasseStoreAddon({
     required this.id,
@@ -533,8 +560,10 @@ class StrasseStoreAddon {
           .toList(),
       packages: {
         for (final entry in rawPackages.entries)
-          if (entry.key is String && entry.value is String)
-            entry.key as String: entry.value as String,
+          if (entry.key is String && entry.value is Map)
+            entry.key as String: StrasseStorePackage.fromJson(
+              Map<String, dynamic>.from(entry.value as Map),
+            ),
       },
     );
   }
@@ -547,7 +576,7 @@ class StrasseStoreAddon {
               ? 'android'
               : Platform.operatingSystem;
 
-  String? get packageForCurrentPlatform => packages[currentPlatform];
+  StrasseStorePackage? get packageForCurrentPlatform => packages[currentPlatform];
 
   bool get availableHere =>
       platforms.contains(currentPlatform) && packageForCurrentPlatform != null;
@@ -591,6 +620,20 @@ class StrasseStorePage extends ConsumerWidget {
       toast(ref, 'Ce module ne fournit pas encore de paquet pour ${_platformName()}.');
       return;
     }
+    final packageUri = Uri.parse(package.url);
+    final fileName = packageUri.pathSegments.isEmpty
+        ? ''
+        : packageUri.pathSegments.last;
+    final extension = fileName.contains('.')
+        ? fileName.split('.').last.toLowerCase()
+        : '';
+    final supportedExtensions = ref.read(engineProvider).extensions.importExtensions
+        .map((value) => value.toLowerCase().replaceFirst('.', ''))
+        .toSet();
+    if (extension.isEmpty || !supportedExtensions.contains(extension)) {
+      toast(ref, 'Le format du paquet n’est pas pris en charge par cette plateforme.');
+      return;
+    }
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -614,8 +657,34 @@ class StrasseStorePage extends ConsumerWidget {
       ),
     );
     if (confirmed != true || !context.mounted) return;
+    String? downloadedPath;
     try {
-      await ref.read(engineProvider).extensions.installFromUrl(package);
+      final temporaryDirectory = await getTemporaryDirectory();
+      final file = File(
+        temporaryDirectory.path +
+            Platform.pathSeparator +
+            'strasse-store-${addon.id}-${addon.version}.$extension',
+      );
+      downloadedPath = file.path;
+      await Dio().download(
+        package.url,
+        file.path,
+        options: Options(
+          followRedirects: true,
+          receiveTimeout: const Duration(minutes: 3),
+          sendTimeout: const Duration(seconds: 30),
+        ),
+      );
+      final length = await file.length();
+      if (length < 1 || length > 80 * 1024 * 1024) {
+        throw const FormatException('La taille du paquet StrasseStore est invalide.');
+      }
+      final digest = crypto.sha256.convert(await file.readAsBytes()).toString();
+      if (digest != package.sha256) {
+        throw const FormatException('L’empreinte SHA-256 ne correspond pas au catalogue. Installation refusée.');
+      }
+
+      await ref.read(engineProvider).extensions.installFromFile(file.path);
       ref.invalidate(extensionsProvider);
       final settings = ref.read(settingsProvider);
       final installed = settings.list('strasseStoreInstalled', const <String>[]);
@@ -623,9 +692,16 @@ class StrasseStorePage extends ConsumerWidget {
         ref.read(settingsProvider.notifier).put(
             'strasseStoreInstalled', [...installed, addon.id]);
       }
-      toast(ref, '${addon.name} installé.');
+      toast(ref, '${addon.name} installé et vérifié.');
     } catch (error) {
       toast(ref, 'Installation impossible : $error');
+    } finally {
+      if (downloadedPath != null) {
+        try {
+          final downloadedFile = File(downloadedPath);
+          if (await downloadedFile.exists()) await downloadedFile.delete();
+        } catch (_) {}
+      }
     }
   }
 
