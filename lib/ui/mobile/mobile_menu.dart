@@ -2,6 +2,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart' hide Text;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:strasse_design_system/strasse_design_system.dart';
 
 import '../../core/utils.dart';
 import '../../services/i18n.dart';
@@ -47,42 +48,49 @@ class _MenuPanel extends ConsumerWidget {
     final tab = state.active;
     final secret = state.secretView;
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final design = theme.extension<StrasseDesignTheme>();
+    final profile = design?.profile;
+    final viewport = design?.viewport;
+    final palette = design?.palette;
     final items = settings.menuItems.where(kActions.containsKey).toList();
     final screen = MediaQuery.sizeOf(context);
     final width = (screen.width * 0.96).clamp(280.0, 540.0).toDouble();
     final height = (screen.height * 0.72).clamp(340.0, 690.0).toDouble();
     final panelColor = secret
         ? const Color(0xFF161A22)
-        : dark
-            ? const Color(0xFF20232B)
-            : const Color(0xFFF8F8FB);
+        : (palette?.surfaceOverlay ?? colors.surfaceContainerHighest);
+    final panelRadius = viewport?.panelRadius ?? 28;
+    final blurSigma = viewport?.blurSigma ?? 24;
+    final panelOpacity = viewport?.overlayOpacity ?? 0.96;
+    final spacing = profile?.spacing;
 
     return SafeArea(
       child: Align(
         alignment: Alignment.bottomCenter,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 24, 8, 8),
+          padding: EdgeInsets.fromLTRB(spacing?.sm ?? 8, 24, spacing?.sm ?? 8, spacing?.sm ?? 8),
           child: SizedBox(
             width: width,
             height: height,
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(28),
+              borderRadius: BorderRadius.circular(panelRadius),
               child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+                filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: panelColor.withOpacity(0.97),
+                    color: panelColor.withOpacity(panelOpacity),
                     border: Border.all(
-                      color: dark ? Colors.white.withOpacity(0.11) : const Color(0xFFE2E2E8),
+                      color: palette?.border ?? (dark ? Colors.white.withOpacity(0.11) : const Color(0xFFE2E2E8)),
                     ),
-                    borderRadius: BorderRadius.circular(28),
+                    borderRadius: BorderRadius.circular(panelRadius),
                     boxShadow: const [
                       BoxShadow(color: Color(0x42000000), blurRadius: 30, offset: Offset(0, 10)),
                     ],
                   ),
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+                    padding: EdgeInsets.fromLTRB(spacing?.lg ?? 14, spacing?.md ?? 12, spacing?.lg ?? 14, spacing?.sm ?? 8),
                     child: Column(
                       children: [
                         Container(
@@ -93,7 +101,7 @@ class _MenuPanel extends ConsumerWidget {
                             borderRadius: BorderRadius.circular(4),
                           ),
                         ),
-                        const SizedBox(height: 12),
+                        SizedBox(height: spacing?.lg ?? 12),
                         Row(
                           children: [
                             Expanded(
@@ -138,7 +146,7 @@ class _MenuPanel extends ConsumerWidget {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 8),
+                        SizedBox(height: spacing?.md ?? 8),
                         Divider(height: 1, color: colors.onSurface.withOpacity(0.12)),
                         const SizedBox(height: 8),
                         Expanded(
@@ -147,8 +155,8 @@ class _MenuPanel extends ConsumerWidget {
                             itemCount: items.length,
                             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                               crossAxisCount: screen.width < 340 ? 3 : 4,
-                              crossAxisSpacing: 4,
-                              mainAxisSpacing: 4,
+                              crossAxisSpacing: viewport?.collectionGap ?? 4,
+                              mainAxisSpacing: viewport?.collectionGap ?? 4,
                               childAspectRatio: 1.10,
                             ),
                             itemBuilder: (context, index) {
@@ -205,7 +213,7 @@ class _MenuRow extends ConsumerWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(15),
+          borderRadius: BorderRadius.circular(viewport?.actionButtonRadius ?? 15),
           onTap: enabled
               ? () async {
                   Navigator.of(context).pop();
@@ -231,7 +239,7 @@ class _MenuRow extends ConsumerWidget {
                     textAlign: TextAlign.center,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 10.5, height: 1.12, fontWeight: FontWeight.w500),
+                    style: const TextStyle(fontSize: profile?.typography.captionSize ?? 10.5, height: profile?.typography.lineHeight ?? 1.12, fontWeight: profile?.typography.medium ?? FontWeight.w500),
                   ),
                 ),
               ],
