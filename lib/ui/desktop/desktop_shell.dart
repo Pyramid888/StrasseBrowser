@@ -740,6 +740,7 @@ class _NavBar extends ConsumerWidget {
     final ids = s.list('desktopToolbar', kDefaultToolbarDesktop).where(kActions.containsKey).toList();
     final cs = Theme.of(context).colorScheme;
     final page = tab != null && !tab.showHome;
+    final updateAvailable = ref.watch(appUpdateProvider).valueOrNull?.updateAvailable == true;
 
     Widget nav(String id) {
       final def = kActions[id]!;
@@ -820,6 +821,27 @@ class _NavBar extends ConsumerWidget {
           if (dlActive) SizedBox(width: 30, height: 30, child: CircularProgressIndicator(strokeWidth: 2.5, value: prog > 0 ? prog : null)),
           btn,
         ]);
+      }
+      if (id == 'menu' && updateAvailable) {
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            btn,
+            Positioned(
+              top: 5,
+              right: 7,
+              child: Container(
+                width: 9,
+                height: 9,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE24B4B),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: dark ? StrasseColors.toolbarDark : StrasseColors.toolbarLight, width: 1.5),
+                ),
+              ),
+            ),
+          ],
+        );
       }
       return btn;
     }
