@@ -71,6 +71,9 @@ void main() {
 
     test('falls back to Strasse for an unknown profile ID', () {
       expect(StrasseDesignSystem.profile('missing').id, 'strasse');
+      expect(StrasseDesignSystem.profile('safari').id, 'ios');
+      expect(StrasseDesignSystem.profile('chrome').id, 'material');
+      expect(StrasseDesignSystem.profile('edge').id, 'fluent');
     });
 
     test('supports AMOLED dark mode without losing profile identity', () {
