@@ -714,7 +714,7 @@ class _StrasseVaultSettingsPanelState extends ConsumerState<_StrasseVaultSetting
                 leading: const Icon(Icons.download_for_offline_rounded),
                 title: const Text('Télécharger le code de récupération'),
                 subtitle: Text(unlocked
-                    ? 'Un fichier secret permet de réinitialiser la phrase sur ce coffre.'
+                    ? 'Toute personne possédant ce fichier peut réinitialiser le coffre : gardez-le hors ligne et privé.'
                     : 'Déverrouillez le coffre pour générer ou renouveler le fichier.'),
                 enabled: unlocked && !_busy,
                 onTap: _downloadRecoveryCode,

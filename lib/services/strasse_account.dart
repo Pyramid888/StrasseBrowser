@@ -110,7 +110,8 @@ class StrasseAccountService {
         ),
       );
       _initialized = true;
-      if (client.auth.currentUser != null) await ensureProfile();
+      // Profile creation happens after sign-in or when the account panel opens.
+      // Do not block cold startup on a network request.
     } catch (error) {
       _initializationError = error;
       rethrow;
@@ -133,9 +134,17 @@ class StrasseAccountService {
       if (idToken == null || idToken.isEmpty) {
         throw StateError('Google n’a pas fourni de jeton d’identité.');
       }
+      final authorization = await googleUser.authorizationClient.authorizeScopes(
+        const ['email', 'profile'],
+      );
+      final accessToken = authorization.accessToken;
+      if (accessToken.isEmpty) {
+        throw StateError('Google n’a pas fourni de jeton d’accès.');
+      }
       await client.auth.signInWithIdToken(
         provider: OAuthProvider.google,
         idToken: idToken,
+        accessToken: accessToken,
       );
       await ensureProfile();
       return true;

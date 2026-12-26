@@ -149,7 +149,7 @@ Future<void> saveStrasseVaultRecoveryFile(BuildContext context) async {
     SnackBar(
       content: Text(path == null
           ? 'Enregistrement annulé. Vous pourrez télécharger le code depuis les paramètres de StrasseVault.'
-          : 'Code de récupération enregistré : $path'),
+          : 'Code de récupération enregistré : $path. Toute personne possédant ce fichier peut réinitialiser ce coffre : conservez-le hors ligne et privé.'),
       duration: const Duration(seconds: 6),
     ),
   );
