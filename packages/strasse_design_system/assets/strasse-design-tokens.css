@@ -439,3 +439,25 @@
     --sd-toolbar-secondary: #36546c;
   }
 }
+
+
+@media (prefers-reduced-motion: reduce) {
+  :root,
+  [data-strasse-profile] {
+    --sd-motion-fast: 0ms;
+    --sd-motion-standard: 0ms;
+    --sd-motion-emphasized: 0ms;
+  }
+}
+@media (prefers-contrast: more) {
+  :root,
+  [data-strasse-profile] {
+    --sd-border: currentColor;
+    --sd-divider: currentColor;
+    --sd-focus: var(--sd-accent);
+  }
+  :focus-visible {
+    outline: 2px solid var(--sd-focus);
+    outline-offset: 3px;
+  }
+}
