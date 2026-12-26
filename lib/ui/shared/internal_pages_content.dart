@@ -547,24 +547,766 @@ class StrasseStoreAddon {
   });
 
   factory StrasseStoreAddon.fromJson(Map<String, dynamic> json) {
-    final rawPackages = json['packages'] as Map? ?? const {};
+    final id = json['id'];
+    final name = json['name'];
+    final version = json['version'];
+    if (id is! String ||
+        !RegExp(r'^[a-z0-9][a-z0-9._-]{0,80}
+
+  String get currentPlatform => Platform.isWindows
+      ? 'windows'
+      : Platform.isIOS
+          ? 'ios'
+          : Platform.isAndroid
+              ? 'android'
+              : Platform.operatingSystem;
+
+  StrasseStorePackage? get packageForCurrentPlatform => packages[currentPlatform];
+
+  bool get availableHere =>
+      platforms.contains(currentPlatform) && packageForCurrentPlatform != null;
+}
+
+final _strasseStoreCatalogProvider =
+    FutureProvider<List<StrasseStoreAddon>>((ref) async {
+  final response = await http
+      .get(Uri.parse(_storeCatalogUrl), headers: const {'Accept': 'application/json'})
+      .timeout(const Duration(seconds: 12));
+  if (response.statusCode != HttpStatus.ok) {
+    throw HttpException('Catalogue StrasseStore indisponible (HTTP ${response.statusCode}).');
+  }
+  final decoded = jsonDecode(response.body);
+  if (decoded is! Map<String, dynamic> ||
+      decoded['schemaVersion'] != 1 ||
+      decoded['addons'] is! List) {
+    throw const FormatException('Format du catalogue StrasseStore invalide.');
+  }
+  return (decoded['addons'] as List)
+      .whereType<Map<String, dynamic>>()
+      .map(StrasseStoreAddon.fromJson)
+      .toList();
+});
+
+class StrasseStorePage extends ConsumerWidget {
+  const StrasseStorePage({super.key});
+
+  String _platformName() => Platform.isWindows
+      ? 'Windows'
+      : Platform.isIOS
+          ? 'iOS'
+          : Platform.isAndroid
+              ? 'Android'
+              : Platform.operatingSystem;
+
+  Future<void> _install(
+      BuildContext context, WidgetRef ref, StrasseStoreAddon addon) async {
+    final package = addon.packageForCurrentPlatform;
+    if (package == null) {
+      toast(ref, 'Ce module ne fournit pas encore de paquet pour ${_platformName()}.');
+      return;
+    }
+    final packageUri = Uri.parse(package.url);
+    final fileName = packageUri.pathSegments.isEmpty
+        ? ''
+        : packageUri.pathSegments.last;
+    final extension = fileName.contains('.')
+        ? fileName.split('.').last.toLowerCase()
+        : '';
+    final supportedExtensions = ref.read(engineProvider).extensions.importExtensions
+        .map((value) => value.toLowerCase().replaceFirst('.', ''))
+        .toSet();
+    if (extension.isEmpty || !supportedExtensions.contains(extension)) {
+      toast(ref, 'Le format du paquet n’est pas pris en charge par cette plateforme.');
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Installer ${addon.name} ?'),
+        content: Text(
+          'Version ${addon.version} · ${addon.author}\n\n'
+          '${addon.description}\n\n'
+          'Les modules peuvent accéder aux sites indiqués dans leurs autorisations. '
+          'Installez uniquement les modules auxquels vous faites confiance.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Annuler'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Installer'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    String? downloadedPath;
+    try {
+      final temporaryDirectory = await getTemporaryDirectory();
+      final file = File(
+        temporaryDirectory.path +
+            Platform.pathSeparator +
+            'strasse-store-${addon.id}-${addon.version}.$extension',
+      );
+      downloadedPath = file.path;
+      await Dio().download(
+        package.url,
+        file.path,
+        options: Options(
+          followRedirects: true,
+          receiveTimeout: const Duration(minutes: 3),
+          sendTimeout: const Duration(seconds: 30),
+        ),
+      );
+      final length = await file.length();
+      if (length < 1 || length > 80 * 1024 * 1024) {
+        throw const FormatException('La taille du paquet StrasseStore est invalide.');
+      }
+      final digest = crypto.sha256.convert(await file.readAsBytes()).toString();
+      if (digest != package.sha256) {
+        throw const FormatException('L’empreinte SHA-256 ne correspond pas au catalogue. Installation refusée.');
+      }
+
+      await ref.read(engineProvider).extensions.installFromFile(file.path);
+      ref.invalidate(extensionsProvider);
+      final settings = ref.read(settingsProvider);
+      final installed = settings.list('strasseStoreInstalled', const <String>[]);
+      if (!installed.contains(addon.id)) {
+        ref.read(settingsProvider.notifier).put(
+            'strasseStoreInstalled', [...installed, addon.id]);
+      }
+      toast(ref, '${addon.name} installé et vérifié.');
+    } catch (error) {
+      toast(ref, 'Installation impossible : $error');
+    } finally {
+      if (downloadedPath != null) {
+        try {
+          final downloadedFile = File(downloadedPath);
+          if (await downloadedFile.exists()) await downloadedFile.delete();
+        } catch (_) {}
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final catalog = ref.watch(_strasseStoreCatalogProvider);
+    final installed = ref.watch(extensionsProvider).valueOrNull ??
+        const <ExtensionInfo>[];
+    final account = StrasseAccountService.account;
+    final sharedIds = ref.watch(settingsProvider).list('strasseStoreInstalled', const <String>[]).toSet();
+    return ListView(
+      padding: const EdgeInsets.all(18),
+      children: [
+        Row(
+          children: [
+            const StrasseGlyph(
+              icon: Icons.extension_rounded,
+              tint: Color(0xFF3B8BCA),
+              tileSize: 50,
+              size: 25,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('StrasseStore',
+                      style: Theme.of(context).textTheme.titleLarge),
+                  Text('Modules compatibles avec les plateformes Strasse',
+                      style: Theme.of(context).textTheme.bodySmall),
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: 'Actualiser le catalogue',
+              onPressed: () => ref.invalidate(_strasseStoreCatalogProvider),
+              icon: const Icon(Icons.refresh_rounded),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Un catalogue commun, des paquets adaptés à chaque plateforme.',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  'Chaque fiche indique explicitement les plateformes prises en charge. '
+                  'Un module n’est proposé à l’installation que lorsqu’un paquet pour cet appareil est publié.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: () => pickAndInstallExtension(context, ref),
+                      icon: const Icon(Icons.file_open_rounded),
+                      label: const Text('Installer un fichier'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => installExtensionFromUrlDialog(context, ref),
+                      icon: const Icon(Icons.link_rounded),
+                      label: const Text('Installer depuis une URL'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text('Modules installés',
+            style: Theme.of(context).textTheme.titleMedium),
+        if (installed.isEmpty)
+          const ListTile(
+            leading: Icon(Icons.extension_off_outlined),
+            title: Text('Aucun module installé'),
+          )
+        else
+          for (final item in installed)
+            Card(
+              child: ListTile(
+                leading: item.icon == null
+                    ? const Icon(Icons.extension_rounded)
+                    : Image.memory(item.icon!, width: 30, height: 30),
+                title: Text(item.name),
+                subtitle: Text('Version ${item.version}'),
+                trailing: Switch(
+                  value: item.enabled,
+                  onChanged: (value) async {
+                    await ref.read(engineProvider).extensions.setEnabled(item.id, value);
+                    ref.invalidate(extensionsProvider);
+                  },
+                ),
+              ),
+            ),
+        if (account != null && sharedIds.isNotEmpty)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  const Icon(Icons.sync_rounded),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      '${sharedIds.length} module(s) associé(s) à votre compte Strasse. Les paquets compatibles peuvent être installés ici.',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        const SizedBox(height: 16),
+        Text('Catalogue public',
+            style: Theme.of(context).textTheme.titleMedium),
+        catalog.when(
+          loading: () => const Padding(
+            padding: EdgeInsets.all(20),
+            child: Center(child: CircularProgressIndicator()),
+          ),
+          error: (error, _) => Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.cloud_off_rounded),
+                  const SizedBox(height: 8),
+                  const Text('Le catalogue n’est pas encore accessible.'),
+                  Text('$error',
+                      style: Theme.of(context).textTheme.bodySmall),
+                  TextButton(
+                    onPressed: () => launchUrl(Uri.parse(_storeRepositoryUrl),
+                        mode: LaunchMode.externalApplication),
+                    child: const Text('Consulter le dépôt du catalogue'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          data: (addons) => addons.isEmpty
+              ? Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Column(
+                      children: [
+                        const Icon(Icons.storefront_outlined, size: 34),
+                        const SizedBox(height: 10),
+                        const Text('Le catalogue est prêt à recevoir ses premiers modules.'),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Aucun module public n’a encore été validé. Les paquets devront être publiés avec leurs plateformes, leurs autorisations et leurs empreintes.',
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                        TextButton.icon(
+                          onPressed: () => launchUrl(Uri.parse(_storeRepositoryUrl),
+                              mode: LaunchMode.externalApplication),
+                          icon: const Icon(Icons.open_in_new_rounded),
+                          label: const Text('Dépôt du catalogue'),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : Column(
+                  children: [
+                    for (final addon in addons)
+                      Card(
+                        child: ListTile(
+                          leading: const Icon(Icons.extension_rounded),
+                          title: Text(addon.name),
+                          subtitle: Text(
+                            'v${addon.version} · ${addon.author}\n${addon.description}',
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          isThreeLine: true,
+                          trailing: addon.availableHere
+                              ? FilledButton(
+                                  onPressed: installed.any((item) =>
+                                          item.id == addon.id ||
+                                          item.name.toLowerCase() == addon.name.toLowerCase())
+                                      ? null
+                                      : () => _install(context, ref, addon),
+                                  child: Text(
+                                    installed.any((item) =>
+                                            item.id == addon.id ||
+                                            item.name.toLowerCase() == addon.name.toLowerCase())
+                                        ? 'Installé'
+                                        : (sharedIds.contains(addon.id)
+                                            ? 'Installer ici'
+                                            : 'Installer'),
+                                  ),
+                                )
+                              : const Tooltip(
+                                  message: 'Aucun paquet disponible pour cette plateforme',
+                                  child: Icon(Icons.devices_other_rounded),
+                                ),
+                        ),
+                      ),
+                  ],
+                ),
+        ),
+      ],
+    );
+  }
+}
+).hasMatch(id) ||
+        name is! String ||
+        name.trim().isEmpty ||
+        version is! String ||
+        !RegExp(r'^[0-9A-Za-z][0-9A-Za-z.+-]{0,39}
+
+  String get currentPlatform => Platform.isWindows
+      ? 'windows'
+      : Platform.isIOS
+          ? 'ios'
+          : Platform.isAndroid
+              ? 'android'
+              : Platform.operatingSystem;
+
+  StrasseStorePackage? get packageForCurrentPlatform => packages[currentPlatform];
+
+  bool get availableHere =>
+      platforms.contains(currentPlatform) && packageForCurrentPlatform != null;
+}
+
+final _strasseStoreCatalogProvider =
+    FutureProvider<List<StrasseStoreAddon>>((ref) async {
+  final response = await http
+      .get(Uri.parse(_storeCatalogUrl), headers: const {'Accept': 'application/json'})
+      .timeout(const Duration(seconds: 12));
+  if (response.statusCode != HttpStatus.ok) {
+    throw HttpException('Catalogue StrasseStore indisponible (HTTP ${response.statusCode}).');
+  }
+  final decoded = jsonDecode(response.body);
+  if (decoded is! Map<String, dynamic> ||
+      decoded['schemaVersion'] != 1 ||
+      decoded['addons'] is! List) {
+    throw const FormatException('Format du catalogue StrasseStore invalide.');
+  }
+  return (decoded['addons'] as List)
+      .whereType<Map<String, dynamic>>()
+      .map(StrasseStoreAddon.fromJson)
+      .toList();
+});
+
+class StrasseStorePage extends ConsumerWidget {
+  const StrasseStorePage({super.key});
+
+  String _platformName() => Platform.isWindows
+      ? 'Windows'
+      : Platform.isIOS
+          ? 'iOS'
+          : Platform.isAndroid
+              ? 'Android'
+              : Platform.operatingSystem;
+
+  Future<void> _install(
+      BuildContext context, WidgetRef ref, StrasseStoreAddon addon) async {
+    final package = addon.packageForCurrentPlatform;
+    if (package == null) {
+      toast(ref, 'Ce module ne fournit pas encore de paquet pour ${_platformName()}.');
+      return;
+    }
+    final packageUri = Uri.parse(package.url);
+    final fileName = packageUri.pathSegments.isEmpty
+        ? ''
+        : packageUri.pathSegments.last;
+    final extension = fileName.contains('.')
+        ? fileName.split('.').last.toLowerCase()
+        : '';
+    final supportedExtensions = ref.read(engineProvider).extensions.importExtensions
+        .map((value) => value.toLowerCase().replaceFirst('.', ''))
+        .toSet();
+    if (extension.isEmpty || !supportedExtensions.contains(extension)) {
+      toast(ref, 'Le format du paquet n’est pas pris en charge par cette plateforme.');
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Installer ${addon.name} ?'),
+        content: Text(
+          'Version ${addon.version} · ${addon.author}\n\n'
+          '${addon.description}\n\n'
+          'Les modules peuvent accéder aux sites indiqués dans leurs autorisations. '
+          'Installez uniquement les modules auxquels vous faites confiance.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Annuler'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Installer'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    String? downloadedPath;
+    try {
+      final temporaryDirectory = await getTemporaryDirectory();
+      final file = File(
+        temporaryDirectory.path +
+            Platform.pathSeparator +
+            'strasse-store-${addon.id}-${addon.version}.$extension',
+      );
+      downloadedPath = file.path;
+      await Dio().download(
+        package.url,
+        file.path,
+        options: Options(
+          followRedirects: true,
+          receiveTimeout: const Duration(minutes: 3),
+          sendTimeout: const Duration(seconds: 30),
+        ),
+      );
+      final length = await file.length();
+      if (length < 1 || length > 80 * 1024 * 1024) {
+        throw const FormatException('La taille du paquet StrasseStore est invalide.');
+      }
+      final digest = crypto.sha256.convert(await file.readAsBytes()).toString();
+      if (digest != package.sha256) {
+        throw const FormatException('L’empreinte SHA-256 ne correspond pas au catalogue. Installation refusée.');
+      }
+
+      await ref.read(engineProvider).extensions.installFromFile(file.path);
+      ref.invalidate(extensionsProvider);
+      final settings = ref.read(settingsProvider);
+      final installed = settings.list('strasseStoreInstalled', const <String>[]);
+      if (!installed.contains(addon.id)) {
+        ref.read(settingsProvider.notifier).put(
+            'strasseStoreInstalled', [...installed, addon.id]);
+      }
+      toast(ref, '${addon.name} installé et vérifié.');
+    } catch (error) {
+      toast(ref, 'Installation impossible : $error');
+    } finally {
+      if (downloadedPath != null) {
+        try {
+          final downloadedFile = File(downloadedPath);
+          if (await downloadedFile.exists()) await downloadedFile.delete();
+        } catch (_) {}
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final catalog = ref.watch(_strasseStoreCatalogProvider);
+    final installed = ref.watch(extensionsProvider).valueOrNull ??
+        const <ExtensionInfo>[];
+    final account = StrasseAccountService.account;
+    final sharedIds = ref.watch(settingsProvider).list('strasseStoreInstalled', const <String>[]).toSet();
+    return ListView(
+      padding: const EdgeInsets.all(18),
+      children: [
+        Row(
+          children: [
+            const StrasseGlyph(
+              icon: Icons.extension_rounded,
+              tint: Color(0xFF3B8BCA),
+              tileSize: 50,
+              size: 25,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('StrasseStore',
+                      style: Theme.of(context).textTheme.titleLarge),
+                  Text('Modules compatibles avec les plateformes Strasse',
+                      style: Theme.of(context).textTheme.bodySmall),
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: 'Actualiser le catalogue',
+              onPressed: () => ref.invalidate(_strasseStoreCatalogProvider),
+              icon: const Icon(Icons.refresh_rounded),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Un catalogue commun, des paquets adaptés à chaque plateforme.',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  'Chaque fiche indique explicitement les plateformes prises en charge. '
+                  'Un module n’est proposé à l’installation que lorsqu’un paquet pour cet appareil est publié.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: () => pickAndInstallExtension(context, ref),
+                      icon: const Icon(Icons.file_open_rounded),
+                      label: const Text('Installer un fichier'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => installExtensionFromUrlDialog(context, ref),
+                      icon: const Icon(Icons.link_rounded),
+                      label: const Text('Installer depuis une URL'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text('Modules installés',
+            style: Theme.of(context).textTheme.titleMedium),
+        if (installed.isEmpty)
+          const ListTile(
+            leading: Icon(Icons.extension_off_outlined),
+            title: Text('Aucun module installé'),
+          )
+        else
+          for (final item in installed)
+            Card(
+              child: ListTile(
+                leading: item.icon == null
+                    ? const Icon(Icons.extension_rounded)
+                    : Image.memory(item.icon!, width: 30, height: 30),
+                title: Text(item.name),
+                subtitle: Text('Version ${item.version}'),
+                trailing: Switch(
+                  value: item.enabled,
+                  onChanged: (value) async {
+                    await ref.read(engineProvider).extensions.setEnabled(item.id, value);
+                    ref.invalidate(extensionsProvider);
+                  },
+                ),
+              ),
+            ),
+        if (account != null && sharedIds.isNotEmpty)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  const Icon(Icons.sync_rounded),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      '${sharedIds.length} module(s) associé(s) à votre compte Strasse. Les paquets compatibles peuvent être installés ici.',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        const SizedBox(height: 16),
+        Text('Catalogue public',
+            style: Theme.of(context).textTheme.titleMedium),
+        catalog.when(
+          loading: () => const Padding(
+            padding: EdgeInsets.all(20),
+            child: Center(child: CircularProgressIndicator()),
+          ),
+          error: (error, _) => Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.cloud_off_rounded),
+                  const SizedBox(height: 8),
+                  const Text('Le catalogue n’est pas encore accessible.'),
+                  Text('$error',
+                      style: Theme.of(context).textTheme.bodySmall),
+                  TextButton(
+                    onPressed: () => launchUrl(Uri.parse(_storeRepositoryUrl),
+                        mode: LaunchMode.externalApplication),
+                    child: const Text('Consulter le dépôt du catalogue'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          data: (addons) => addons.isEmpty
+              ? Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Column(
+                      children: [
+                        const Icon(Icons.storefront_outlined, size: 34),
+                        const SizedBox(height: 10),
+                        const Text('Le catalogue est prêt à recevoir ses premiers modules.'),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Aucun module public n’a encore été validé. Les paquets devront être publiés avec leurs plateformes, leurs autorisations et leurs empreintes.',
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                        TextButton.icon(
+                          onPressed: () => launchUrl(Uri.parse(_storeRepositoryUrl),
+                              mode: LaunchMode.externalApplication),
+                          icon: const Icon(Icons.open_in_new_rounded),
+                          label: const Text('Dépôt du catalogue'),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : Column(
+                  children: [
+                    for (final addon in addons)
+                      Card(
+                        child: ListTile(
+                          leading: const Icon(Icons.extension_rounded),
+                          title: Text(addon.name),
+                          subtitle: Text(
+                            'v${addon.version} · ${addon.author}\n${addon.description}',
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          isThreeLine: true,
+                          trailing: addon.availableHere
+                              ? FilledButton(
+                                  onPressed: installed.any((item) =>
+                                          item.id == addon.id ||
+                                          item.name.toLowerCase() == addon.name.toLowerCase())
+                                      ? null
+                                      : () => _install(context, ref, addon),
+                                  child: Text(
+                                    installed.any((item) =>
+                                            item.id == addon.id ||
+                                            item.name.toLowerCase() == addon.name.toLowerCase())
+                                        ? 'Installé'
+                                        : (sharedIds.contains(addon.id)
+                                            ? 'Installer ici'
+                                            : 'Installer'),
+                                  ),
+                                )
+                              : const Tooltip(
+                                  message: 'Aucun paquet disponible pour cette plateforme',
+                                  child: Icon(Icons.devices_other_rounded),
+                                ),
+                        ),
+                      ),
+                  ],
+                ),
+        ),
+      ],
+    );
+  }
+}
+).hasMatch(version)) {
+      throw const FormatException('Identifiant, nom ou version StrasseStore invalide.');
+    }
+
+    final rawPlatforms = json['platforms'];
+    if (rawPlatforms is! List || rawPlatforms.isEmpty) {
+      throw const FormatException('Chaque module StrasseStore doit déclarer ses plateformes.');
+    }
+    const supportedPlatforms = {'android', 'ios', 'windows'};
+    final platforms = <String>{};
+    for (final entry in rawPlatforms) {
+      if (entry is! String || !supportedPlatforms.contains(entry.toLowerCase())) {
+        throw const FormatException('Plateforme StrasseStore non prise en charge.');
+      }
+      platforms.add(entry.toLowerCase());
+    }
+
+    final rawPackages = json['packages'];
+    if (rawPackages is! Map) {
+      throw const FormatException('Les paquets StrasseStore sont absents.');
+    }
+    final packages = <String, StrasseStorePackage>{};
+    for (final entry in rawPackages.entries) {
+      if (entry.key is! String ||
+          !supportedPlatforms.contains((entry.key as String).toLowerCase()) ||
+          entry.value is! Map) {
+        throw const FormatException('Entrée de paquet StrasseStore invalide.');
+      }
+      packages[(entry.key as String).toLowerCase()] =
+          StrasseStorePackage.fromJson(
+        Map<String, dynamic>.from(entry.value as Map),
+      );
+    }
+    if (!platforms.containsAll(packages.keys) ||
+        !packages.keys.containsAll(platforms)) {
+      throw const FormatException('Les plateformes et les paquets StrasseStore ne correspondent pas.');
+    }
+
     return StrasseStoreAddon(
-      id: json['id'] as String,
-      name: json['name'] as String,
-      version: json['version'] as String,
+      id: id,
+      name: name,
+      version: version,
       description: json['description'] as String? ?? '',
       author: json['author'] as String? ?? 'Community',
-      platforms: (json['platforms'] as List? ?? const [])
-          .whereType<String>()
-          .map((value) => value.toLowerCase())
-          .toList(),
-      packages: {
-        for (final entry in rawPackages.entries)
-          if (entry.key is String && entry.value is Map)
-            entry.key as String: StrasseStorePackage.fromJson(
-              Map<String, dynamic>.from(entry.value as Map),
-            ),
-      },
+      platforms: platforms.toList(),
+      packages: packages,
     );
   }
 
