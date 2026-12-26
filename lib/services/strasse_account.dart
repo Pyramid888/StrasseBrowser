@@ -81,7 +81,7 @@ class StrasseAccountService {
     final user = client.auth.currentUser;
     if (user == null) return null;
     final metadata = user.userMetadata ?? const <String, dynamic>{};
-    final displayName = '\${metadata['full_name'] ?? metadata['name'] ?? user.email?.split('@').first ?? 'Utilisateur Strasse'}';
+    final displayName = '${metadata['full_name'] ?? metadata['name'] ?? user.email?.split('@').first ?? 'Utilisateur Strasse'}';
     final avatar = metadata['avatar_url'] ?? metadata['picture'];
     return StrasseAccountInfo(
       userId: user.id,
@@ -147,7 +147,7 @@ class StrasseAccountService {
     final user = client.auth.currentUser;
     if (user == null) return;
     final metadata = user.userMetadata ?? const <String, dynamic>{};
-    final name = '\${metadata['full_name'] ?? metadata['name'] ?? user.email?.split('@').first ?? 'Utilisateur Strasse'}';
+    final name = '${metadata['full_name'] ?? metadata['name'] ?? user.email?.split('@').first ?? 'Utilisateur Strasse'}';
     final avatar = metadata['avatar_url'] ?? metadata['picture'];
     await client.from('strasse_accounts').upsert({
       'user_id': user.id,

@@ -8,6 +8,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:pointycastle/export.dart' as pc;
 import 'google_account.dart';
+import 'strasse_account.dart';
 import '../data/strasse_vault.dart';
 import '../data/cipher.dart';
 import '../data/extra_repositories.dart';
@@ -25,6 +26,8 @@ class SyncService {
   late Uint8List _key;
   late String _uid;
   bool _ready = false;
+  bool _useStrasseCloud = false;
+  String? _strasseUserId;
 
   SyncService({required this.server, required this.token, required this.device, required this.profile, this.driveVault});
 
@@ -44,6 +47,23 @@ class SyncService {
     _cached = s;
     _cachedKey = key;
     return s;
+  }
+
+  static Future<SyncService?> obtainStrasse({required String device, required String profile}) async {
+    final account = StrasseAccountService.account;
+    if (account == null) return null;
+    final pass = await savedPassphrase(profile) ?? '';
+    if (pass.isEmpty) return null;
+    final passHash = sha1.convert(utf8.encode(pass)).toString();
+    final key = 'strasse-cloud-${account.userId}-$device-$profile-$passHash';
+    if (_cached != null && _cachedKey == key) return _cached;
+    final service = SyncService(server: '', token: '', device: device, profile: profile)
+      .._useStrasseCloud = true
+      .._strasseUserId = account.userId;
+    if (!await service.init()) return null;
+    _cached = service;
+    _cachedKey = key;
+    return service;
   }
 
   static Future<SyncService?> obtainGoogle({required String accessToken, required String device, required String profile}) async {
@@ -112,11 +132,13 @@ class SyncService {
 
   Future<bool> init() async {
     final pass = await savedPassphrase(profile);
-    if (pass == null || pass.isEmpty || (driveVault == null && server.trim().isEmpty)) return false;
+    if (pass == null || pass.isEmpty || (!_useStrasseCloud && driveVault == null && server.trim().isEmpty)) return false;
     final salt = utf8.encode('pyramid-sync-v1');
     final kd = pc.PBKDF2KeyDerivator(pc.HMac(pc.SHA256Digest(), 64))..init(pc.Pbkdf2Parameters(Uint8List.fromList(salt), 120000, 32));
     _key = kd.process(Uint8List.fromList(utf8.encode(pass)));
-    _uid = sha256.convert([..._key, ...utf8.encode('uid')]).toString().substring(0, 32);
+    _uid = _useStrasseCloud && _strasseUserId != null
+        ? _strasseUserId!
+        : sha256.convert([..._key, ...utf8.encode('uid')]).toString().substring(0, 32);
     _ready = true;
     return true;
   }
@@ -141,6 +163,41 @@ class SyncService {
   // ------------------------------------------------------------------ coffre (favoris, mots de passe, notes, onglets)
   Future<Map<String, dynamic>?> pull() async {
     if (!_ready) return null;
+    if (_useStrasseCloud) {
+      final rows = await StrasseAccountService.client
+          .from('sync_items')
+          .select('id,data')
+          .eq('user_id', _strasseUserId!)
+          .eq('kind', 'browser')
+          .like('id', 'browser-v1-%')
+          .order('id');
+      if (rows.isEmpty) return null;
+      int? expectedCount;
+      final chunks = <int, String>{};
+      for (final raw in rows) {
+        final row = Map<String, dynamic>.from(raw as Map);
+        final data = Map<String, dynamic>.from(row['data'] as Map);
+        if (data['version'] != 1) continue;
+        final index = data['index'] as int?;
+        final count = data['count'] as int?;
+        final payload = data['payload'] as String?;
+        if (index == null || count == null || payload == null || index < 0 || count < 1 || index >= count) {
+          throw const FormatException('Bloc de synchronisation Strasse invalide.');
+        }
+        if (expectedCount != null && expectedCount != count) {
+          throw const FormatException('Les blocs de synchronisation Strasse ne correspondent pas.');
+        }
+        expectedCount = count;
+        chunks[index] = payload;
+      }
+      if (expectedCount == null || chunks.length != expectedCount) {
+        throw const FormatException('La sauvegarde Strasse est incomplète. Réessayez la synchronisation.');
+      }
+      final encrypted = List<String>.generate(expectedCount, (index) => chunks[index]!).join();
+      final plain = _decrypt(encrypted);
+      if (plain == null) throw Exception('Phrase de chiffrement incorrecte ou données corrompues.');
+      return jsonDecode(plain) as Map<String, dynamic>;
+    }
     if (driveVault != null) {
       final encrypted = await driveVault!.readEncrypted();
       if (encrypted == null) return null;
@@ -159,6 +216,52 @@ class SyncService {
   Future<void> push(Map<String, dynamic> data) async {
     if (!_ready) return;
     final encrypted = _encrypt(jsonEncode(data));
+    if (_useStrasseCloud) {
+      const chunkSize = 40000;
+      final count = (encrypted.length / chunkSize).ceil();
+      final keepIds = <String>{};
+      final rows = <Map<String, dynamic>>[];
+      for (var index = 0; index < count; index++) {
+        final start = index * chunkSize;
+        final end = (start + chunkSize).clamp(0, encrypted.length);
+        final id = 'browser-v1-${index.toString().padLeft(4, '0')}';
+        keepIds.add(id);
+        rows.add({
+          'user_id': _strasseUserId,
+          'kind': 'browser',
+          'id': id,
+          'data': {
+            'version': 1,
+            'index': index,
+            'count': count,
+            'payload': encrypted.substring(start, end),
+          },
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
+          'deleted': false,
+        });
+      }
+      await StrasseAccountService.client
+          .from('sync_items')
+          .upsert(rows, onConflict: 'user_id,kind,id');
+      final existing = await StrasseAccountService.client
+          .from('sync_items')
+          .select('id')
+          .eq('user_id', _strasseUserId!)
+          .eq('kind', 'browser')
+          .like('id', 'browser-v1-%');
+      for (final raw in existing) {
+        final id = '${(raw as Map)['id']}';
+        if (!keepIds.contains(id)) {
+          await StrasseAccountService.client
+              .from('sync_items')
+              .delete()
+              .eq('user_id', _strasseUserId!)
+              .eq('kind', 'browser')
+              .eq('id', id);
+        }
+      }
+      return;
+    }
     if (driveVault != null) {
       await driveVault!.writeEncrypted(encrypted);
       return;
@@ -231,13 +334,18 @@ class SyncService {
   // ------------------------------------------------------------------ Drop : envoi entre appareils
   Future<List<String>> devices() async {
     if (!_ready) return const [];
+    if (_useStrasseCloud) {
+      final data = await pull();
+      final devices = Map<String, dynamic>.from(data?['devices'] as Map? ?? const {});
+      return devices.keys.where((name) => name != device).toList();
+    }
     final r = await http.get(_u('/v1/devices/$_uid'), headers: _h).timeout(const Duration(seconds: 15));
     if (r.statusCode != 200) return const [];
     return (jsonDecode(r.body) as List).map((e) => '$e').where((d) => d != device).toList();
   }
 
   Future<void> heartbeat() async {
-    if (!_ready || driveVault != null) return;
+    if (!_ready || driveVault != null || _useStrasseCloud) return;
     try {
       await http.put(_u('/v1/devices/$_uid/${Uri.encodeComponent(device)}'), headers: _h).timeout(const Duration(seconds: 10));
     } catch (_) {}
