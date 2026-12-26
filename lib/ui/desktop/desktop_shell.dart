@@ -1215,7 +1215,17 @@ class _SidebarRail extends ConsumerWidget {
         btn('collections', Icons.collections_bookmark_outlined, 'Collections'),
         btn('notes', Icons.sticky_note_2_outlined, 'Notes rapides'),
         const Spacer(),
-        IconButton(tooltip: 'Paramètres', icon: const Icon(Icons.settings_outlined, size: 20), onPressed: () => showSettingsDialog(context)),
+        IconButton(
+          tooltip: 'Paramètres',
+          icon: const Icon(Icons.settings_outlined, size: 20),
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const Scaffold(
+                body: SafeArea(child: SettingsHubPage()),
+              ),
+            ),
+          ),
+        ),
         const SizedBox(height: 6),
       ]),
     );
