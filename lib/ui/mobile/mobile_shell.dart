@@ -4,6 +4,7 @@ import '../../core/internal_routes.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:strasse_design_system/strasse_design_system.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../core/theme.dart';
 import '../../core/utils.dart';
@@ -183,13 +184,23 @@ class _MobileShellState extends ConsumerState<MobileShell> {
   Widget _mobileTabStrip() {
     final st = ref.watch(browserProvider);
     final tabs = st.visibleTabs;
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final design = theme.extension<StrasseDesignTheme>();
+    final viewport = design?.viewport;
+    final palette = design?.palette;
     final nb = ref.read(browserProvider.notifier);
+    final tabHeight = ((viewport?.toolbarHeight ?? 58) * 0.72).clamp(38.0, 52.0);
+    final tabRadius = viewport?.collectionRadius ??
+        design?.profile.geometry.radiusSmall ??
+        8;
     return Container(
-      height: 42,
+      height: tabHeight,
       decoration: BoxDecoration(
-        color: dark ? const Color(0xFF202329) : const Color(0xFFE9EAED),
-        border: Border(bottom: BorderSide(color: dark ? Colors.white12 : Colors.black12)),
+        color: palette?.toolbarSecondary ?? theme.colorScheme.surfaceContainerLow,
+        border: Border(bottom: BorderSide(
+          color: palette?.divider ?? theme.colorScheme.outlineVariant,
+        )),
       ),
       child: Row(children: [
         Expanded(
@@ -203,7 +214,13 @@ class _MobileShellState extends ConsumerState<MobileShell> {
                   margin: const EdgeInsets.only(right: 5),
                   decoration: BoxDecoration(
                     color: t.id == st.activeId ? (dark ? const Color(0xFF3A3D45) : Colors.white) : Colors.transparent,
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(tabRadius),
+                    border: Border.all(
+                      color: t.id == st.activeId
+                          ? (palette?.border ?? theme.colorScheme.outlineVariant)
+                          : Colors.transparent,
+                      width: design?.profile.geometry.borderHairline ?? 0.6,
+                    ),
                   ),
                   child: Row(children: [
                     const SizedBox(width: 8),
@@ -215,7 +232,7 @@ class _MobileShellState extends ConsumerState<MobileShell> {
                         onTap: () => nb.selectTab(t.id),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(vertical: 7),
-                          child: Text(t.displayTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5)),
+                          child: Text(t.displayTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: design?.profile.typography.labelSize ?? 11.5, color: palette?.text ?? theme.colorScheme.onSurface)),
                         ),
                       ),
                     ),
@@ -341,7 +358,14 @@ class _MobileShellState extends ConsumerState<MobileShell> {
   Widget _addressBar(TabState? tab, bool secret, ThemeData theme) {
     final cs = theme.colorScheme;
     final dark = theme.brightness == Brightness.dark;
-    final fill = secret ? StrasseColors.secretSurface : (dark ? const Color(0xFF1E1E22) : Colors.white);
+    final design = theme.extension<StrasseDesignTheme>();
+    final viewport = design?.viewport;
+    final palette = design?.palette;
+    final fill = secret
+        ? StrasseColors.secretSurface
+        : (palette?.surfaceSunken ?? cs.surfaceContainerHighest);
+    final addressRadius = viewport?.searchFieldRadius ?? 26;
+    final addressHeight = viewport?.searchFieldHeight ?? 48;
     final blocked = tab?.blockedCount ?? 0;
     final bookmarked = ref.watch(isBookmarkedProvider(tab == null || tab.showHome ? '' : tab.url)).valueOrNull ?? false;
     final nb = ref.read(browserProvider.notifier);
@@ -355,8 +379,32 @@ class _MobileShellState extends ConsumerState<MobileShell> {
             child: ClipRRect(borderRadius: BorderRadius.circular(2), child: LinearProgressIndicator(value: tab.progress > 0 && tab.progress < 1 ? tab.progress : null, minHeight: 2.5)),
           ),
         Container(
-          height: 48,
-          decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(26), boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 6, offset: Offset(0, 1))]),
+          height: addressHeight,
+          decoration: BoxDecoration(
+            color: fill,
+            borderRadius: BorderRadius.circular(addressRadius),
+            border: Border.all(
+              color: palette?.border ?? cs.outlineVariant.withOpacity(0.65),
+              width: design?.profile.geometry.borderHairline ?? 0.6,
+            ),
+            boxShadow: viewport?.surfaceTreatment == SurfaceTreatment.skeuomorphic
+                ? [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(dark ? 0.28 : 0.12),
+                      blurRadius: viewport?.panelElevation ?? 3,
+                      offset: const Offset(0, 2),
+                    ),
+                  ]
+                : viewport?.surfaceTreatment == SurfaceTreatment.solid
+                    ? const []
+                    : [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(dark ? 0.15 : 0.055),
+                          blurRadius: 10,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+          ),
           child: Row(children: [
             const SizedBox(width: 4),
             if (!_editing)
@@ -456,11 +504,17 @@ class _MobileShellState extends ConsumerState<MobileShell> {
     final state = ref.watch(browserProvider);
     final ids = settings.toolbarButtons.where(kActions.containsKey).toList();
     final cs = theme.colorScheme;
+    final design = theme.extension<StrasseDesignTheme>();
+    final viewport = design?.viewport;
+    final palette = design?.palette;
+    final geometry = design?.profile.geometry;
     final nb = ref.read(browserProvider.notifier);
     final tabs = state.visibleTabs;
     final updateAvailable = ref.watch(appUpdateProvider).valueOrNull?.updateAvailable == true;
 
     final dark = theme.brightness == Brightness.dark;
+    final toolbarHeight = viewport?.toolbarHeight ?? 60;
+    final toolbarRadius = viewport?.panelRadius ?? 22;
     final safeBottom = MediaQuery.of(context).padding.bottom;
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
@@ -474,17 +528,17 @@ class _MobileShellState extends ConsumerState<MobileShell> {
         nb.selectTab(tabs[next].id);
       },
       child: SizedBox(
-        height: 60 + safeBottom,
+        height: toolbarHeight + safeBottom,
         child: Padding(
           padding: EdgeInsets.fromLTRB(12, 4, 12, safeBottom),
           child: Container(
             width: double.infinity,
-            height: 54,
+            height: toolbarHeight - 4,
             decoration: BoxDecoration(
-              color: cs.surface,
-              borderRadius: BorderRadius.circular(22),
+              color: palette?.toolbar ?? cs.surface,
+              borderRadius: BorderRadius.circular(toolbarRadius),
               border: Border.all(
-                color: cs.outlineVariant.withOpacity(0.65),
+                color: palette?.border ?? cs.outlineVariant.withOpacity(0.65),
               ),
               boxShadow: [
                 BoxShadow(
@@ -517,7 +571,7 @@ class _MobileShellState extends ConsumerState<MobileShell> {
                                   color: secret ? StrasseColors.secretAccent : cs.onSurface,
                                   width: 2,
                                 ),
-                                borderRadius: BorderRadius.circular(8),
+                                borderRadius: BorderRadius.circular(geometry?.radiusSmall ?? 8),
                               ),
                               child: Text(
                                 '${state.visibleTabs.length}',
@@ -534,7 +588,7 @@ class _MobileShellState extends ConsumerState<MobileShell> {
                                   children: [
                                     Icon(
                                       kActions[id]!.icon,
-                                      size: 25,
+                                      size: viewport?.toolbarIconSize ?? 25,
                                       color: MobileActions.isActive(ref, id) ? cs.primary : null,
                                     ),
                                     Positioned(
@@ -557,7 +611,9 @@ class _MobileShellState extends ConsumerState<MobileShell> {
                                 )
                               : Icon(
                                   kActions[id]!.icon,
-                                  size: id == 'back' || id == 'forward' ? 22 : 25,
+                                  size: id == 'back' || id == 'forward'
+                                      ? (viewport?.toolbarIconSize ?? 22)
+                                      : (viewport?.toolbarIconSize ?? 25),
                                   color: MobileActions.isActive(ref, id) ? cs.primary : null,
                                 )),
                     ),
