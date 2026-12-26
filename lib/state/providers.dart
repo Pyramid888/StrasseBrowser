@@ -9,6 +9,7 @@ import '../services/page_tools.dart';
 import '../services/profiles.dart';
 import '../services/sync.dart';
 import '../services/updates.dart';
+import '../services/strasse_account.dart';
 import '../services/translator.dart';
 import '../services/tts.dart';
 import 'services.dart';
@@ -43,9 +44,65 @@ class SettingsNotifier extends StateNotifier<BrowserSettings> {
     return BrowserSettings.decode(stored == null ? null : services.cipher.decrypt(stored));
   }
 
+  static Map<String, dynamic> sharedValues(BrowserSettings value) => {
+        'uiTheme': value.str('uiTheme', 'strasse'),
+        'themeMode': value.themeMode,
+        'themePreset': value.str('themePreset', 'default'),
+        'amoled': value.b('amoled', false),
+        'uiLang': value.str('uiLang', 'system'),
+        'searchEngine': value.searchEngine,
+        'forceDark': value.forceDark,
+        'desktopModeDefault': value.desktopModeDefault,
+        'showBookmarksBar': value.showBookmarksBar,
+        'textScale': value.textScale,
+        'mobileAddressBarBottom': value.b('mobileAddressBarBottom', true),
+        'desktopCompactMode': value.b('desktopCompactMode', false),
+        'verticalTabs': value.b('verticalTabs', false),
+        'restoreSession': value.b('restoreSession', true),
+        'sleepMinutes': value.i('sleepMinutes', 20),
+      };
+
   void update(BrowserSettings Function(BrowserSettings) f) {
     state = f(state);
     s.prefs.setString(s.key('settings'), s.cipher.encrypt(state.encode()));
+    final updatedAt = DateTime.now().millisecondsSinceEpoch;
+    unawaited(s.prefs.setInt(s.key('shared_ui_settings_updated_at'), updatedAt));
+    final currentAccount = StrasseAccountService.account;
+    if (currentAccount != null) {
+      unawaited(
+        StrasseAccountService.writeSharedBrowserSettings(
+          sharedValues(state),
+          updatedAt: updatedAt,
+        ).catchError((_) {}),
+      );
+    }
+    unawaited(s.engine.applyConfig(_engineConfig()));
+  }
+
+  void applyShared(Map<String, dynamic> values, {required int updatedAt}) {
+    var next = state;
+    for (final entry in values.entries) {
+      final value = entry.value;
+      switch (entry.key) {
+        case 'themeMode':
+          if (value is num) next = next.copyWith(themeMode: value.toInt());
+        case 'searchEngine':
+          if (value is String) next = next.copyWith(searchEngine: value);
+        case 'forceDark':
+          if (value is bool) next = next.copyWith(forceDark: value);
+        case 'desktopModeDefault':
+          if (value is bool) next = next.copyWith(desktopModeDefault: value);
+        case 'showBookmarksBar':
+          if (value is bool) next = next.copyWith(showBookmarksBar: value);
+        case 'textScale':
+          if (value is num) next = next.copyWith(textScale: value.toDouble());
+        default:
+          next = next.with_(entry.key, value);
+      }
+    }
+    state = next;
+    s.prefs.setString(s.key('settings'), s.cipher.encrypt(state.encode()));
+    unawaited(s.prefs.setInt(s.key('shared_ui_settings_updated_at'), updatedAt));
     unawaited(s.engine.applyConfig(_engineConfig()));
   }
 
