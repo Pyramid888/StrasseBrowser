@@ -248,6 +248,7 @@ class _MobileShellState extends ConsumerState<MobileShell> {
       return StrasseInternalPage(
         page: strasseInternalPage(tab.url)!,
         desktop: false,
+        onSearch: _startEdit,
         key: ValueKey('strasse-page-${tab.id}-${tab.url}'),
       );
     }
