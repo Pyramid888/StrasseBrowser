@@ -1240,13 +1240,7 @@ class _SidebarRail extends ConsumerWidget {
         IconButton(
           tooltip: 'Paramètres',
           icon: const Icon(Icons.settings_outlined, size: 20),
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => const Scaffold(
-                body: SafeArea(child: SettingsHubPage()),
-              ),
-            ),
-          ),
+          onPressed: () => ref.read(browserProvider.notifier).loadUrl('strasse://settings'),
         ),
         const SizedBox(height: 6),
       ]),
