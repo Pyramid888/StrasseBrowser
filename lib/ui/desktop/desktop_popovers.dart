@@ -12,7 +12,6 @@ import '../../state/browser_notifier.dart';
 import '../../state/providers.dart';
 import '../shared/common.dart';
 import '../shared/panels.dart';
-import '../shared/settings_view.dart';
 import '../shared/strasse_glyph.dart';
 
 /// Affiche un panneau flottant ancré (le masquage de la vue Gecko native est géré par NativeOverlayObserver).
@@ -143,26 +142,9 @@ Future<void> showMainMenu(BuildContext context, WidgetRef ref, {required Future<
   });
 }
 
-Future<void> showSettingsDialog(BuildContext context) {
-  return showDialog<void>(
-    context: context,
-    builder: (ctx) => Dialog(
-      clipBehavior: Clip.antiAlias,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 980, maxHeight: 760),
-        child: Column(children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 8, 0),
-            child: Row(children: [
-              Expanded(child: Text('Paramètres', style: Theme.of(ctx).textTheme.titleLarge)),
-              IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => Navigator.pop(ctx)),
-            ]),
-          ),
-          const Expanded(child: SettingsHubPage()),
-        ]),
-      ),
-    ),
-  );
+Future<void> showSettingsDialog(BuildContext context) async {
+  final container = ProviderScope.containerOf(context, listen: false);
+  await container.read(browserProvider.notifier).loadUrl('strasse://settings');
 }
 
 Future<void> showShieldPopover(BuildContext context) =>
