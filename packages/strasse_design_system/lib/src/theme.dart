@@ -55,7 +55,8 @@ class StrasseDesignTheme extends ThemeExtension<StrasseDesignTheme> {
 class StrasseDesignSystem {
   StrasseDesignSystem._();
 
-  static final Map<String, DesignProfile> profiles = strasseDesignProfiles;
+  static final Map<String, DesignProfile> profiles =
+      Map<String, DesignProfile>.unmodifiable(strasseDesignProfiles);
 
   static DesignProfile profile(String id) =>
       profiles[id] ?? profiles['strasse']!;
