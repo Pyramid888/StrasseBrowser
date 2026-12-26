@@ -193,7 +193,7 @@ DesignPalette _palette({
       inactiveControl: Color(muted),
     );
 
-const _strasse = DesignProfile(
+final _strasse = DesignProfile(
   id: 'strasse',
   name: 'Strasse',
   description: 'Une identité claire, précise et calme, inspirée de la cartographie et des interfaces éditoriales.',
@@ -255,7 +255,7 @@ const _strasse = DesignProfile(
   desktop: _desktop(radius: 12, inset: 20, toolbar: 48),
 );
 
-const _oneUi = DesignProfile(
+final _oneUi = DesignProfile(
   id: 'oneui',
   name: 'One UI',
   description: 'Une hiérarchie aérée, des titres larges et des actions placées dans les zones faciles à atteindre.',
@@ -373,7 +373,7 @@ const _oneUi = DesignProfile(
   ),
 );
 
-const _safari = DesignProfile(
+final _safari = DesignProfile(
   id: 'ios',
   name: 'Safari',
   description: 'Des matériaux système, des commandes discrètes et une navigation adaptée à Apple mobile et Mac.',
@@ -486,7 +486,7 @@ const _safari = DesignProfile(
   ),
 );
 
-const _material = DesignProfile(
+final _material = DesignProfile(
   id: 'material',
   name: 'Chrome',
   description: 'Des formes expressives, une palette tonale et des surfaces hiérarchisées façon Material.',
@@ -599,7 +599,7 @@ const _material = DesignProfile(
   ),
 );
 
-const _fluent = DesignProfile(
+final _fluent = DesignProfile(
   id: 'fluent',
   name: 'Edge',
   description: 'Une interface structurée, compacte et adaptable, avec panneaux latéraux et profondeur légère.',
@@ -720,7 +720,7 @@ const _fluent = DesignProfile(
   ),
 );
 
-const _retro = DesignProfile(
+final _retro = DesignProfile(
   id: 'retro',
   name: 'Rétro',
   description: 'Un langage historique distinct : Safari iOS 6 sur mobile, IE8 Aero sur ordinateur.',
@@ -850,7 +850,7 @@ const _retro = DesignProfile(
   ),
 );
 
-const strasseDesignProfiles = <String, DesignProfile>{
+final strasseDesignProfiles = <String, DesignProfile>{
   'strasse': _strasse,
   'oneui': _oneUi,
   'ios': _safari,
