@@ -193,6 +193,45 @@ class StrasseDesignSystem {
       textTheme: textTheme,
       appBarTheme: appBar,
       inputDecorationTheme: input,
+      cardTheme: CardThemeData(
+        color: palette.surfaceRaised,
+        elevation: viewport.panelElevation,
+        shadowColor: Colors.black.withOpacity(
+          brightness == Brightness.dark ? 0.24 : 0.08,
+        ),
+        surfaceTintColor: Colors.transparent,
+        margin: EdgeInsets.all(profile.spacing.xs),
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(viewport.cardRadius),
+          side: BorderSide(
+            color: palette.border,
+            width: geometry.borderHairline,
+          ),
+        ),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: palette.surfaceOverlay,
+        modalBackgroundColor: palette.surfaceOverlay.withOpacity(
+          viewport.overlayOpacity,
+        ),
+        elevation: viewport.panelElevation,
+        modalElevation: viewport.panelElevation + 2,
+        surfaceTintColor: Colors.transparent,
+        showDragHandle: target != DesignTarget.desktop &&
+            viewport.menuPresentation == MenuPresentation.bottomSheet,
+        dragHandleColor: palette.textMuted.withOpacity(0.7),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(viewport.panelRadius),
+          ),
+          side: BorderSide(
+            color: palette.border,
+            width: geometry.borderHairline,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+      ),
       dividerTheme: DividerThemeData(
         color: palette.divider,
         thickness: geometry.borderHairline,
