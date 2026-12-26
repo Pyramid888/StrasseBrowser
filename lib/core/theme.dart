@@ -109,10 +109,10 @@ ThemeData withAccent(
       focusColor: accent,
     );
     result = base.copyWith(colorScheme: scheme);
-    if (current != null) {
+    if (current != null && palette != null) {
       final updatedPalette = DesignPalette(
         accent: accent,
-        accentSecondary: palette!.accentSecondary,
+        accentSecondary: palette.accentSecondary,
         onAccent: palette.onAccent,
         canvas: palette.canvas,
         surface: palette.surface,
