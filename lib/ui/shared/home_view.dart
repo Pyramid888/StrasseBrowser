@@ -10,6 +10,7 @@ import '../../state/browser_notifier.dart';
 import '../../state/providers.dart';
 import 'common.dart';
 import 'actions.dart';
+import 'strasse_glyph.dart';
 import '../../services/i18n.dart';
 
 class StrasseLogo extends StatelessWidget {
@@ -18,20 +19,11 @@ class StrasseLogo extends StatelessWidget {
   const StrasseLogo({super.key, this.size = 64});
 
   @override
-  Widget build(BuildContext context) => ClipRRect(
-        borderRadius: BorderRadius.circular(size * 0.18),
-        child: Image.asset(
-          'assets/branding/pyramid_browser.jpg',
-          width: size,
-          height: size,
-          fit: BoxFit.cover,
-          filterQuality: FilterQuality.high,
-          errorBuilder: (_, __, ___) => SizedBox(
-            width: size,
-            height: size,
-            child: Icon(Icons.public_rounded, size: size * 0.66),
-          ),
-        ),
+  Widget build(BuildContext context) => StrasseGlyph(
+        icon: Icons.route_rounded,
+        tint: Theme.of(context).colorScheme.primary,
+        tileSize: size,
+        size: size * 0.62,
       );
 }
 
