@@ -24,7 +24,7 @@ class StrasseGlyph extends StatelessWidget {
     final accent = tint ?? palette?.accent ?? theme.colorScheme.primary;
     final geometry = tokens?.profile.geometry;
     final scale = tileSize / 42;
-    final radiusValue = ((geometry?.radiusMedium ?? 13) * scale)
+    final radiusValue = ((tokens?.viewport.actionButtonRadius ?? geometry?.radiusMedium ?? 13) * scale)
         .clamp(3.0, tileSize * 0.46)
         .toDouble();
     final radius = BorderRadius.circular(radiusValue);
