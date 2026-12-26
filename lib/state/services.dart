@@ -216,7 +216,7 @@ class AppServices {
     final preferenceCipher = FieldCipher.create(deviceKey);
     deviceKey.fillRange(0, deviceKey.length, 0);
     final prefs = await StrasseVaultPreferences.open(rawPrefs, preferenceCipher);
-    final legacyKey = await KeyVault.readLegacyMasterKey();
+    final legacyKey = await _readLegacyMasterKeyForMigration();
     if (legacyKey != null) {
       final legacyCipher = FieldCipher.create(legacyKey);
       try {
@@ -267,13 +267,25 @@ class AppServices {
     return BrowserSettings.decode(stored == null ? null : cipher.decrypt(stored));
   }
 
+  static Future<Uint8List?> _readLegacyMasterKeyForMigration() async {
+    try {
+      return await KeyVault.readLegacyMasterKey();
+    } on StateError {
+      // A missing or malformed historical key must never block the new vault.
+      // Legacy databases remain untouched and migration stays pending.
+      return null;
+    } on FormatException {
+      return null;
+    }
+  }
+
   Future<void> _migrateLegacyStandardData() async {
     final hasLegacyDatabase =
         await AppDatabase.hasLegacyDatabase(profile: profileId);
     final hasLegacyPreferences = rawPrefs.getKeys().any(
       (key) => key.startsWith(StrasseVaultPreferences.legacyPrefix),
     );
-    final legacyKey = await KeyVault.readLegacyMasterKey();
+    final legacyKey = await _readLegacyMasterKeyForMigration();
 
     if (legacyKey == null) {
       if (hasLegacyDatabase || hasLegacyPreferences) {
@@ -403,7 +415,7 @@ class AppServices {
       return;
     }
 
-    final legacyKey = await KeyVault.readLegacyMasterKey();
+    final legacyKey = await _readLegacyMasterKeyForMigration();
     if (legacyKey == null) {
       // The legacy database is encrypted with a key that no longer exists in
       // this installation's secure storage. Preserve it and let the new vault open.
