@@ -815,7 +815,11 @@ class StrasseStorePage extends ConsumerWidget {
                           isThreeLine: true,
                           trailing: addon.availableHere
                               ? FilledButton(
-                                  onPressed: () => _install(context, ref, addon),
+                                  onPressed: installed.any((item) =>
+                                          item.id == addon.id ||
+                                          item.name.toLowerCase() == addon.name.toLowerCase())
+                                      ? null
+                                      : () => _install(context, ref, addon),
                                   child: Text(
                                     installed.any((item) =>
                                             item.id == addon.id ||
