@@ -1,0 +1,97 @@
+name: StrasseStore submission
+description: Propose a StrasseBrowser extension for the public store.
+title: "[StrasseStore] "
+labels:
+  - store-submission
+body:
+  - type: input
+    id: addon_id
+    attributes:
+      label: Module identifier
+      description: Lowercase, stable identifier using letters, numbers, dots, underscores or hyphens.
+      placeholder: example-addon
+    validations:
+      required: true
+  - type: input
+    id: name
+    attributes:
+      label: Display name
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: 1.0.0
+    validations:
+      required: true
+  - type: input
+    id: author
+    attributes:
+      label: Publisher
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Description and purpose
+      description: Explain what the module does, without promotional claims.
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Public source-code URL
+      placeholder: https://github.com/publisher/project
+    validations:
+      required: true
+  - type: textarea
+    id: permissions
+    attributes:
+      label: Permissions and site access
+      description: List every permission, requested origin and why the module needs it.
+    validations:
+      required: true
+  - type: textarea
+    id: platforms
+    attributes:
+      label: Platform packages
+      description: For every target, provide the HTTPS package URL, file extension, SHA-256 hex digest, target browser engine and tested OS versions. Android, iOS and Windows must be described separately.
+      placeholder: |
+        Windows:
+          URL:
+          Extension:
+          SHA-256:
+          Engine/version tested:
+        Android:
+          URL:
+          Extension:
+          SHA-256:
+          Engine/version tested:
+        iOS:
+          URL:
+          Extension:
+          SHA-256:
+          Engine/version tested:
+    validations:
+      required: true
+  - type: textarea
+    id: test_evidence
+    attributes:
+      label: Test evidence
+      description: Provide reproducible test steps, screenshots, known limitations and privacy disclosures.
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Publisher confirmations
+      options:
+        - label: I have the rights to publish this module and its assets.
+          required: true
+        - label: I have disclosed network access, data collection and permissions.
+          required: true
+        - label: The package hashes match the files I provided.
+          required: true
+        - label: I understand that publication requires maintainer review.
+          required: true
