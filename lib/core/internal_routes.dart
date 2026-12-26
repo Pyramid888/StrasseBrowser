@@ -12,7 +12,11 @@ const Map<String, String> kStrasseInternalPages = {
 
 String? strasseInternalPage(String value) {
   final uri = Uri.tryParse(value.trim());
-  if (uri == null || uri.scheme.toLowerCase() != 'strasse') return null;
+  if (uri == null) return null;
+  if (uri.scheme.toLowerCase() == 'pyramid' && uri.host.toLowerCase() == 'home') {
+    return 'home';
+  }
+  if (uri.scheme.toLowerCase() != 'strasse') return null;
   final host = uri.host.toLowerCase();
   final path = uri.pathSegments.isEmpty ? '' : uri.pathSegments.first.toLowerCase();
   final page = host.isNotEmpty ? host : path;
