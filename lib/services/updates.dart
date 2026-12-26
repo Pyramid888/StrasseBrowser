@@ -51,7 +51,7 @@ class StrasseUpdateService {
       if (pubspec.statusCode != HttpStatus.ok) {
         throw HttpException('GitHub a répondu HTTP ${pubspec.statusCode} pour pubspec.yaml.');
       }
-      final match = RegExp(r'^version:\\s*([^\\s#]+)', multiLine: true)
+      final match = RegExp(r'^version:\s*([^\s#]+)', multiLine: true)
           .firstMatch(pubspec.body);
       if (match == null) {
         throw const FormatException('La version GitHub est absente de pubspec.yaml.');
@@ -142,7 +142,31 @@ class StrasseUpdateService {
 
   static _ParsedVersion _parse(String value) {
     final match = RegExp(
-      r'^v?(\\d+)\\.(\\d+)\\.(\\d+)(?:-([0-9A-Za-z.-]+))?(?:\\+(\\d+))?$',
+      r'^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+(\d+))?,
+    ).firstMatch(value.trim());
+    if (match == null) {
+      throw FormatException('Format de version non pris en charge : $value');
+    }
+    return _ParsedVersion(
+      [
+        int.parse(match.group(1)!),
+        int.parse(match.group(2)!),
+        int.parse(match.group(3)!),
+      ],
+      match.group(4)?.split('.') ?? const [],
+      int.tryParse(match.group(5) ?? '0') ?? 0,
+    );
+  }
+}
+
+class _ParsedVersion {
+  final List<int> parts;
+  final List<String> preRelease;
+  final int build;
+
+  const _ParsedVersion(this.parts, this.preRelease, this.build);
+}
+,
     ).firstMatch(value.trim());
     if (match == null) {
       throw FormatException('Format de version non pris en charge : $value');
