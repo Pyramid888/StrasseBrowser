@@ -412,7 +412,7 @@ class _SettingsCategory {
   );
 }
 
-class SettingsHubPage extends StatefulWidget {
+class SettingsHubPage extends ConsumerStatefulWidget {
   final String initialSection;
   final VoidCallback? onClose;
 
@@ -426,7 +426,7 @@ class SettingsHubPage extends StatefulWidget {
   State<SettingsHubPage> createState() => _SettingsHubPageState();
 }
 
-class _SettingsHubPageState extends State<SettingsHubPage> {
+class _SettingsHubPageState extends ConsumerState<SettingsHubPage> {
   final TextEditingController _search = TextEditingController();
   String _selected = 'general';
 
@@ -568,6 +568,8 @@ class _SettingsHubPageState extends State<SettingsHubPage> {
   Widget _desktopSidebar() {
     final colors = Theme.of(context).colorScheme;
     final items = _filteredCategories;
+    final updateAvailable =
+        ref.watch(appUpdateProvider).valueOrNull?.updateAvailable == true;
     return Container(
       width: 276,
       color: colors.surfaceContainerLow,
@@ -611,9 +613,24 @@ class _SettingsHubPageState extends State<SettingsHubPage> {
                         size: 19,
                         tileSize: 38,
                       ),
-                      title: Text(
-                        category.title,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      title: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              category.title,
+                              style: const TextStyle(fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                          if (category.id == 'update' && updateAvailable)
+                            Container(
+                              width: 8,
+                              height: 8,
+                              decoration: const BoxDecoration(
+                                color: Color(0xFFE24B4B),
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                        ],
                       ),
                       subtitle: Text(
                         category.subtitle,
@@ -647,6 +664,8 @@ class _SettingsHubPageState extends State<SettingsHubPage> {
 
   Widget _mobileCategoryPicker() {
     final categories = _filteredCategories;
+    final updateAvailable =
+        ref.watch(appUpdateProvider).valueOrNull?.updateAvailable == true;
     return SizedBox(
       height: 72,
       child: ListView.separated(
@@ -666,7 +685,20 @@ class _SettingsHubPageState extends State<SettingsHubPage> {
               size: 14,
               tileSize: 27,
             ),
-            label: Text(category.title),
+            label: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(category.title),
+                if (category.id == 'update' && updateAvailable) ...[
+                  const SizedBox(width: 6),
+                  const Icon(
+                    Icons.circle,
+                    size: 7,
+                    color: Color(0xFFE24B4B),
+                  ),
+                ],
+              ],
+            ),
             onSelected: (_) => _select(category.id),
           );
         },
