@@ -185,7 +185,7 @@ class StrasseDesignSystem {
       scaffoldBackgroundColor: palette.canvas,
       canvasColor: palette.surface,
       dividerColor: palette.divider,
-      fontFamily: type.fontFamily,
+      fontFamily: viewport.fontFamily ?? type.fontFamily,
       visualDensity: VisualDensity(
         horizontal: viewport.density,
         vertical: viewport.density,
