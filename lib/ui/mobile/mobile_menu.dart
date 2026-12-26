@@ -200,7 +200,7 @@ class _MenuRow extends ConsumerWidget {
     final active = MobileActions.isActive(ref, def.id);
     final colors = Theme.of(context).colorScheme;
 
-    return Opacity
+    return Opacity(
       opacity: enabled ? 1 : 0.38,
       child: Material(
         color: Colors.transparent,
