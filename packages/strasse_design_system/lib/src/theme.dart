@@ -159,9 +159,7 @@ class StrasseDesignSystem {
         borderSide: BorderSide.none,
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(
-          profileId == 'material' ? geometry.radiusPill : geometry.radiusMedium,
-        ),
+        borderRadius: BorderRadius.circular(viewport.searchFieldRadius),
         borderSide: BorderSide(
           color: palette.border,
           width: geometry.borderHairline,
