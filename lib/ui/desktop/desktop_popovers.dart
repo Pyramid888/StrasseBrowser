@@ -13,6 +13,7 @@ import '../../state/providers.dart';
 import '../shared/common.dart';
 import '../shared/panels.dart';
 import '../shared/settings_view.dart';
+import '../shared/strasse_glyph.dart';
 
 /// Affiche un panneau flottant ancré (le masquage de la vue Gecko native est géré par NativeOverlayObserver).
 Future<T?> showPopover<T>(
@@ -64,7 +65,7 @@ class _MenuRow extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
           child: Row(children: [
-            Icon(icon, size: 19),
+            StrasseGlyph(icon: icon, tint: Theme.of(context).colorScheme.primary, size: 16, tileSize: 30),
             const SizedBox(width: 14),
             Expanded(child: Text(label, style: const TextStyle(fontSize: 13.5))),
             if (checked) Icon(Icons.check_rounded, size: 18, color: Theme.of(context).colorScheme.primary),

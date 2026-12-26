@@ -8,6 +8,7 @@ import '../../services/i18n.dart';
 import '../../state/browser_notifier.dart';
 import '../../state/providers.dart';
 import '../shared/common.dart';
+import '../shared/strasse_glyph.dart';
 import 'mobile_actions.dart';
 import 'toolbar_editor.dart';
 
@@ -198,9 +199,8 @@ class _MenuRow extends ConsumerWidget {
     final enabled = MobileActions.isEnabled(ref, def.id);
     final active = MobileActions.isActive(ref, def.id);
     final colors = Theme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
 
-    return Opacity(
+    return Opacity
       opacity: enabled ? 1 : 0.38,
       child: Material(
         color: Colors.transparent,
@@ -217,17 +217,11 @@ class _MenuRow extends ConsumerWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Container(
-                  width: 43,
-                  height: 43,
-                  decoration: BoxDecoration(
-                    color: active
-                        ? colors.primary.withOpacity(0.15)
-                        : (dark ? Colors.white.withOpacity(0.07) : const Color(0xFFEDEDF2)),
-                    borderRadius: BorderRadius.circular(15),
-                  ),
-                  alignment: Alignment.center,
-                  child: Icon(def.icon, size: 21, color: active ? colors.primary : colors.onSurface),
+                StrasseGlyph(
+                  icon: def.icon,
+                  tint: active ? colors.primary : colors.secondary,
+                  size: 21,
+                  tileSize: 43,
                 ),
                 const SizedBox(height: 5),
                 Padding(
