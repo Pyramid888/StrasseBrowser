@@ -1,0 +1,287 @@
+import 'package:flutter/material.dart';
+
+import 'profile.dart';
+import 'profiles.dart';
+
+@immutable
+class StrasseDesignTheme extends ThemeExtension<StrasseDesignTheme> {
+  final DesignProfile profile;
+  final DesignPalette palette;
+  final DesignViewport viewport;
+  final DesignTarget target;
+  final Brightness brightness;
+
+  const StrasseDesignTheme({
+    required this.profile,
+    required this.palette,
+    required this.viewport,
+    required this.target,
+    required this.brightness,
+  });
+
+  @override
+  StrasseDesignTheme copyWith({
+    DesignProfile? profile,
+    DesignPalette? palette,
+    DesignViewport? viewport,
+    DesignTarget? target,
+    Brightness? brightness,
+  }) =>
+      StrasseDesignTheme(
+        profile: profile ?? this.profile,
+        palette: palette ?? this.palette,
+        viewport: viewport ?? this.viewport,
+        target: target ?? this.target,
+        brightness: brightness ?? this.brightness,
+      );
+
+  @override
+  StrasseDesignTheme lerp(
+    covariant StrasseDesignTheme? other,
+    double t,
+  ) {
+    if (other == null) return this;
+    return t < 0.5 ? this : other;
+  }
+}
+
+class StrasseDesignSystem {
+  StrasseDesignSystem._();
+
+  static const Map<String, DesignProfile> profiles = strasseDesignProfiles;
+
+  static DesignProfile profile(String id) =>
+      profiles[id] ?? profiles['strasse']!;
+
+  static StrasseDesignTheme tokens({
+    String profileId = 'strasse',
+    required Brightness brightness,
+    required DesignTarget target,
+  }) {
+    final selected = profile(profileId);
+    return StrasseDesignTheme(
+      profile: selected,
+      palette: selected.paletteFor(brightness),
+      viewport: selected.viewportFor(target),
+      target: target,
+      brightness: brightness,
+    );
+  }
+
+  static ThemeData themeData({
+    String profileId = 'strasse',
+    required Brightness brightness,
+    required DesignTarget target,
+    bool highContrast = false,
+    bool amoled = false,
+  }) {
+    final tokens = tokensFor(
+      profileId: profileId,
+      brightness: brightness,
+      target: target,
+      amoled: amoled,
+      highContrast: highContrast,
+    );
+    final profile = tokens.profile;
+    final palette = tokens.palette;
+    final viewport = tokens.viewport;
+    final geometry = profile.geometry;
+    final type = profile.typography;
+    final scheme = palette.toColorScheme(brightness);
+
+    final textTheme = Typography.material2021().black.copyWith(
+          displayLarge: TextStyle(
+            fontSize: type.displaySize,
+            fontWeight: type.strong,
+            letterSpacing: type.letterSpacing,
+            height: type.lineHeight,
+            color: palette.text,
+          ),
+          headlineMedium: TextStyle(
+            fontSize: type.headlineSize,
+            fontWeight: type.strong,
+            letterSpacing: type.letterSpacing,
+            height: type.lineHeight,
+            color: palette.text,
+          ),
+          titleLarge: TextStyle(
+            fontSize: type.titleSize,
+            fontWeight: type.strong,
+            letterSpacing: type.letterSpacing,
+            height: type.lineHeight,
+            color: palette.text,
+          ),
+          bodyLarge: TextStyle(
+            fontSize: type.bodySize + 1,
+            fontWeight: type.regular,
+            height: type.lineHeight,
+            color: palette.text,
+          ),
+          bodyMedium: TextStyle(
+            fontSize: type.bodySize,
+            fontWeight: type.regular,
+            height: type.lineHeight,
+            color: palette.text,
+          ),
+          labelLarge: TextStyle(
+            fontSize: type.labelSize,
+            fontWeight: type.medium,
+            letterSpacing: type.letterSpacing,
+            color: palette.text,
+          ),
+        );
+
+    final appBar = AppBarTheme(
+      backgroundColor: palette.toolbar,
+      foregroundColor: palette.text,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      toolbarHeight: viewport.toolbarHeight,
+      centerTitle: profileId == 'ios' && target != DesignTarget.desktop,
+      titleTextStyle: textTheme.titleLarge,
+    );
+
+    final radius = geometry.radiusLarge;
+    final input = InputDecorationTheme(
+      filled: true,
+      fillColor: palette.surfaceSunken,
+      isDense: viewport.usesCompactChrome,
+      contentPadding: EdgeInsets.symmetric(
+        horizontal: profile.spacing.lg,
+        vertical: viewport.usesCompactChrome
+            ? profile.spacing.sm
+            : profile.spacing.md,
+      ),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(
+          profileId == 'material' ? geometry.radiusPill : geometry.radiusMedium,
+        ),
+        borderSide: BorderSide.none,
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(
+          profileId == 'material' ? geometry.radiusPill : geometry.radiusMedium,
+        ),
+        borderSide: BorderSide(
+          color: palette.border,
+          width: geometry.borderHairline,
+        ),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(
+          profileId == 'material' ? geometry.radiusPill : geometry.radiusMedium,
+        ),
+        borderSide: BorderSide(
+          color: palette.focus,
+          width: geometry.focusRingWidth,
+        ),
+      ),
+    );
+
+    return ThemeData(
+      useMaterial3: profileId != 'retro',
+      brightness: brightness,
+      colorScheme: scheme,
+      scaffoldBackgroundColor: palette.canvas,
+      canvasColor: palette.surface,
+      dividerColor: palette.divider,
+      fontFamily: type.fontFamily,
+      visualDensity: VisualDensity(
+        horizontal: viewport.density,
+        vertical: viewport.density,
+      ),
+      textTheme: textTheme,
+      appBarTheme: appBar,
+      inputDecorationTheme: input,
+      dividerTheme: DividerThemeData(
+        color: palette.divider,
+        thickness: geometry.borderHairline,
+        space: profile.spacing.xs,
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? palette.onAccent
+              : palette.surfaceRaised,
+        ),
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? palette.accent
+              : palette.surfaceSunken,
+        ),
+      ),
+      extensions: [tokens],
+      splashFactory: profileId == 'retro'
+          ? InkRipple.splashFactory
+          : InkSparkle.splashFactory,
+    );
+  }
+
+  static StrasseDesignTheme tokensFor({
+    String profileId = 'strasse',
+    required Brightness brightness,
+    required DesignTarget target,
+    bool highContrast = false,
+    bool amoled = false,
+  }) {
+    final base = tokens(
+      profileId: profileId,
+      brightness: brightness,
+      target: target,
+    );
+    var palette = base.palette;
+    if (amoled && brightness == Brightness.dark) {
+      palette = DesignPalette(
+        accent: palette.accent,
+        accentSecondary: palette.accentSecondary,
+        onAccent: palette.onAccent,
+        canvas: Colors.black,
+        surface: Colors.black,
+        surfaceRaised: const Color(0xFF111111),
+        surfaceSunken: const Color(0xFF080808),
+        surfaceOverlay: const Color(0xFF181818),
+        text: palette.text,
+        textSecondary: palette.textSecondary,
+        textMuted: palette.textMuted,
+        border: const Color(0xFF292929),
+        divider: const Color(0xFF202020),
+        focus: palette.focus,
+        positive: palette.positive,
+        warning: palette.warning,
+        danger: palette.danger,
+        selection: palette.selection,
+        toolbar: Colors.black,
+        toolbarSecondary: const Color(0xFF101010),
+        activeControl: palette.activeControl,
+        inactiveControl: palette.inactiveControl,
+      );
+    }
+    if (highContrast) {
+      palette = DesignPalette(
+        accent: palette.accent,
+        accentSecondary: palette.accentSecondary,
+        onAccent: palette.onAccent,
+        canvas: palette.canvas,
+        surface: palette.surface,
+        surfaceRaised: palette.surfaceRaised,
+        surfaceSunken: palette.surfaceSunken,
+        surfaceOverlay: palette.surfaceOverlay,
+        text: brightness == Brightness.dark ? Colors.white : Colors.black,
+        textSecondary: palette.text,
+        textMuted: palette.textSecondary,
+        border: brightness == Brightness.dark ? Colors.white70 : Colors.black87,
+        divider: brightness == Brightness.dark ? Colors.white54 : Colors.black54,
+        focus: palette.accent,
+        positive: palette.positive,
+        warning: palette.warning,
+        danger: palette.danger,
+        selection: palette.selection,
+        toolbar: palette.toolbar,
+        toolbarSecondary: palette.toolbarSecondary,
+        activeControl: palette.activeControl,
+        inactiveControl: palette.inactiveControl,
+      );
+    }
+    return base.copyWith(palette: palette);
+  }
+}
