@@ -32,6 +32,7 @@ class StrasseInternalPage extends ConsumerWidget {
       case 'about':
         return const StrasseAboutPage();
       case 'addons':
+      case 'addson':
         return const StrasseStorePage();
       case 'account':
         return const StrasseAccountPage();
