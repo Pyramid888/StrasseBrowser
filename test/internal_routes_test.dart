@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:strasse_browser/core/internal_routes.dart';
+import 'package:strasse_browser/core/constants.dart';
+import 'package:strasse_browser/core/utils.dart';
 
 void main() {
   group('Strasse internal routes', () {
@@ -17,6 +19,17 @@ void main() {
       ]) {
         expect(strasseInternalPage('strasse://$page'), page);
       }
+    });
+
+    test('retains the old home route as a legacy alias', () {
+      expect(strasseInternalPage('pyramid://home'), 'home');
+    });
+
+    test('preserves strasse routes typed in the address bar', () {
+      expect(
+        resolveInput('strasse://settings', kSearchEngines.first),
+        'strasse://settings',
+      );
     });
 
     test('recognizes a route with a path and query', () {
