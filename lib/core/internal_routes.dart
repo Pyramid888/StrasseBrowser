@@ -5,6 +5,7 @@ const Map<String, String> kStrasseInternalPages = {
   'update': 'Mise à jour',
   'about': 'À propos de StrasseBrowser',
   'addons': 'StrasseStore',
+  'addson': 'StrasseStore',
   'account': 'Compte Strasse',
   'themes': 'Thèmes',
 };
