@@ -356,10 +356,12 @@ class _SettingsCategory {
 
 class SettingsHubPage extends StatefulWidget {
   final String initialSection;
+  final VoidCallback? onClose;
 
   const SettingsHubPage({
     super.key,
     this.initialSection = 'general',
+    this.onClose,
   });
 
   @override
@@ -690,7 +692,7 @@ class _SettingsHubPageState extends State<SettingsHubPage> {
             leading: IconButton(
               tooltip: 'Retour au navigateur',
               icon: const Icon(Icons.arrow_back_rounded),
-              onPressed: () => Navigator.of(context).maybePop(),
+              onPressed: widget.onClose ?? () => Navigator.of(context).maybePop(),
             ),
           ),
           body: Column(
