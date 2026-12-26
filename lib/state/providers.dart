@@ -60,6 +60,8 @@ class SettingsNotifier extends StateNotifier<BrowserSettings> {
         'verticalTabs': value.b('verticalTabs', false),
         'restoreSession': value.b('restoreSession', true),
         'sleepMinutes': value.i('sleepMinutes', 20),
+        'tabsViewMode': value.i('tabsViewMode', 0),
+        'strasseStoreInstalled': value.list('strasseStoreInstalled', const <String>[]),
       };
 
   void update(BrowserSettings Function(BrowserSettings) f) {
