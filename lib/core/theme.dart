@@ -106,7 +106,6 @@ ThemeData withAccent(
     final scheme = base.colorScheme.copyWith(
       primary: accent,
       secondary: accent,
-      focusColor: accent,
     );
     result = base.copyWith(colorScheme: scheme);
     if (current != null && palette != null) {
