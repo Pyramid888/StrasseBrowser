@@ -478,10 +478,10 @@ class _MobileShellState extends ConsumerState<MobileShell> {
             width: double.infinity,
             height: 54,
             decoration: BoxDecoration(
-              color: dark ? const Color(0xFF252832) : Colors.white,
+              color: cs.surface,
               borderRadius: BorderRadius.circular(22),
               border: Border.all(
-                color: dark ? Colors.white.withOpacity(0.10) : const Color(0xFFE1E2E8),
+                color: cs.outlineVariant.withOpacity(0.65),
               ),
               boxShadow: [
                 BoxShadow(
@@ -544,7 +544,7 @@ class _MobileShellState extends ConsumerState<MobileShell> {
                                           color: const Color(0xFFE24B4B),
                                           shape: BoxShape.circle,
                                           border: Border.all(
-                                            color: dark ? const Color(0xFF252832) : Colors.white,
+                                            color: cs.surface,
                                             width: 1.5,
                                           ),
                                         ),
