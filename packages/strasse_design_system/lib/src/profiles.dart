@@ -966,11 +966,11 @@ final _retro = DesignProfile(
   ),
 );
 
-final strasseDesignProfiles = <String, DesignProfile>{
+final strasseDesignProfiles = Map<String, DesignProfile>.unmodifiable({
   'strasse': _strasse,
   'oneui': _oneUi,
   'ios': _safari,
   'material': _material,
   'fluent': _fluent,
   'retro': _retro,
-};
+});
