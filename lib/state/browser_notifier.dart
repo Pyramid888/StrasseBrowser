@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import '../core/constants.dart';
+import '../core/internal_routes.dart';
 import '../core/utils.dart';
 import '../data/models.dart';
 import '../engine/browser_engine_controller.dart';
@@ -220,10 +221,12 @@ class BrowserNotifier extends StateNotifier<BrowserState> {
     bool appMode = false,
     String? groupId,
   }) async {
-    if (url != null && url.isNotEmpty && url != kHomeUrl) {
+    if (url != null && url.isNotEmpty && url != kHomeUrl && !isStrasseInternalUrl(url)) {
       if (!await _isAllowedTopLevelUrl(url)) return '';
     }
     final isUrl = url != null && url.isNotEmpty && url != kHomeUrl;
+    final isInternal = isUrl && isStrasseInternalUrl(url!);
+    final engineUrl = isUrl && !isInternal ? url : null;
     if (secret && !ref.read(servicesProvider).vaultUnlocked) {
       throw StateError('StrasseVault doit être déverrouillé avant l’ouverture d’un onglet privé.');
     }
@@ -231,18 +234,19 @@ class BrowserNotifier extends StateNotifier<BrowserState> {
     final settings = ref.read(settingsProvider);
     final tab = TabState(
       id: id,
-      url: isUrl ? url : '',
+      url: isUrl ? url! : '',
+      title: isInternal ? strasseInternalTitle(url!) : '',
       isSecret: secret,
       showHome: !isUrl,
       desktopMode: settings.desktopModeDefault,
-      isLoading: isUrl,
+      isLoading: isUrl && !isInternal,
       containerId: containerId,
       appMode: appMode,
       groupId: groupId,
     );
     state = state.copyWith(tabs: [...state.tabs, tab]);
     await _engine.createTab(id,
-        url: isUrl ? url : null,
+        url: engineUrl,
         secret: secret,
         desktopMode: tab.desktopMode,
         containerId: ref.read(servicesProvider).engineContainer(containerId));
@@ -253,16 +257,17 @@ class BrowserNotifier extends StateNotifier<BrowserState> {
 
   Future<void> _wake(TabState t) async {
     if (!t.sleeping) return;
-    _patchTab(t.id, (x) => x.copyWith(sleeping: false, isLoading: true, progress: 0.05));
+    final internal = isStrasseInternalUrl(t.url);
+    _patchTab(t.id, (x) => x.copyWith(sleeping: false, isLoading: !internal, progress: internal ? 1 : 0.05));
     await _engine.createTab(t.id,
-        url: t.url, secret: t.isSecret, desktopMode: t.desktopMode, containerId: ref.read(servicesProvider).engineContainer(t.containerId));
+        url: internal ? null : t.url, secret: t.isSecret, desktopMode: t.desktopMode, containerId: ref.read(servicesProvider).engineContainer(t.containerId));
   }
 
   Future<void> selectTab(String id) async {
     final prev = state.active;
     final t = _tab(id);
     if (t == null) return;
-    if (prev != null && prev.id != id && !prev.showHome && !prev.sleeping) {
+    if (prev != null && prev.id != id && !prev.showHome && !prev.sleeping && !isStrasseInternalUrl(prev.url)) {
       unawaited(captureThumbnail(prev.id));
     }
     await _wake(t);
@@ -570,17 +575,42 @@ class BrowserNotifier extends StateNotifier<BrowserState> {
     final id = tabId ?? state.activeId;
     if (id == null) return;
 
-    if (!await _isAllowedTopLevelUrl(url)) return;
+    final internal = isStrasseInternalUrl(url);
+    if (!internal && !await _isAllowedTopLevelUrl(url)) return;
 
     final t = _tab(id);
     if (t != null && t.sleeping) await _wake(t);
-    _patchTab(id, (t) => t.copyWith(url: url, showHome: false, isLoading: true, progress: 0.05, translated: false));
+    if (internal) {
+      if (t != null && !t.showHome && !isStrasseInternalUrl(t.url)) {
+        try {
+          await _engine.stop(id);
+        } catch (_) {}
+      }
+      _patchTab(id, (t) => t.copyWith(
+        url: url,
+        title: strasseInternalTitle(url),
+        showHome: false,
+        isLoading: false,
+        progress: 1,
+        translated: false,
+        canGoBack: true,
+        canGoForward: false,
+      ));
+      _scheduleSave();
+      return;
+    }
+
+    _patchTab(id, (t) => t.copyWith(url: url, title: '', showHome: false, isLoading: true, progress: 0.05, translated: false));
     await _engine.loadUrl(id, url);
   }
 
   Future<void> goBack() async {
     final t = state.active;
     if (t == null || t.showHome) return;
+    if (isStrasseInternalUrl(t.url)) {
+      _patchTab(t.id, (x) => x.copyWith(showHome: true, isLoading: false, canGoBack: false));
+      return;
+    }
     if (t.canGoBack) {
       await _engine.goBack(t.id);
     } else {
@@ -610,7 +640,7 @@ class BrowserNotifier extends StateNotifier<BrowserState> {
 
   Future<void> reloadOrStop() async {
     final t = state.active;
-    if (t == null || t.showHome) return;
+    if (t == null || t.showHome || isStrasseInternalUrl(t.url)) return;
     if (t.isLoading) {
       await _engine.stop(t.id);
       _patchTab(t.id, (x) => x.copyWith(isLoading: false, progress: 1));
@@ -762,7 +792,7 @@ class BrowserNotifier extends StateNotifier<BrowserState> {
 
   void _onTabChanged(TabChanged e) {
     final t = _tab(e.tabId);
-    if (t == null) return;
+    if (t == null || isStrasseInternalUrl(t.url)) return;
     final p = e.patch;
     var next = t;
     final newUrl = p['url'] as String?;
