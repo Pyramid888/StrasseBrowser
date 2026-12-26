@@ -373,8 +373,17 @@ class _ReadyAppState extends ConsumerState<_ReadyApp> with WidgetsBindingObserve
     final desktop = isDesktopPlatform;
     final preset = kThemePresets[s.str('themePreset', 'default')]?.$2;
     final amoled = s.b('amoled', false);
-    ThemeData light = desktop ? desktopTheme(Brightness.light) : mobileTheme(Brightness.light);
-    ThemeData dark = desktop ? desktopTheme(Brightness.dark) : mobileTheme(Brightness.dark);
+    final uiTheme = s.str('uiTheme', 'strasse');
+    ThemeData light = strasseUiTheme(
+      Brightness.light,
+      uiTheme,
+      desktop: desktop,
+    );
+    ThemeData dark = strasseUiTheme(
+      Brightness.dark,
+      uiTheme,
+      desktop: desktop,
+    );
     light = withAccent(light, Brightness.light, preset);
     dark = withAccent(dark, Brightness.dark, preset, amoled: amoled);
     return MaterialApp(
