@@ -3,6 +3,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart' hide Text, Actions;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:strasse_design_system/strasse_design_system.dart';
 import 'package:window_manager/window_manager.dart';
 import '../../core/theme.dart';
 import '../../core/internal_routes.dart';
@@ -328,12 +329,25 @@ class _TabStrip extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final st = ref.watch(browserProvider);
     final nb = ref.read(browserProvider.notifier);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final bg = Theme.of(context).colorScheme.surfaceContainerLow;
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final design = theme.extension<StrasseDesignTheme>();
+    final viewport = design?.viewport;
+    final palette = design?.palette;
+    final bg = palette?.toolbarSecondary ?? theme.colorScheme.surfaceContainerLow;
+    final stripHeight = viewport?.toolbarHeight ?? (compact ? 40.0 : 48.0);
+    final tabHeight = (stripHeight * 0.72).clamp(28.0, 38.0);
+    final tabRadius = viewport?.collectionRadius ??
+        design?.profile.geometry.radiusMedium ??
+        12;
     return Container(
-      height: compact ? 40 : 48,
+      height: stripHeight,
       color: bg,
-      padding: EdgeInsets.only(left: compact ? 7 : 10, top: compact ? 3 : 7, right: 4),
+      padding: EdgeInsets.only(
+        left: compact ? 7 : 10,
+        top: (stripHeight - tabHeight) / 2,
+        right: 4,
+      ),
       child: Row(children: [
         if (!vertical)
           Flexible(
@@ -384,7 +398,7 @@ class _TabStrip extends ConsumerWidget {
             child: GestureDetector(
               behavior: HitTestBehavior.translucent,
               onDoubleTap: () async => (await windowManager.isMaximized()) ? windowManager.unmaximize() : windowManager.maximize(),
-              child: SizedBox(height: compact ? 40 : 48),
+              child: SizedBox(height: stripHeight),
             ),
           ),
         ),
@@ -401,10 +415,31 @@ class _StripButton extends StatelessWidget {
   const _StripButton({required this.icon, required this.tooltip, required this.onTap});
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 4, left: 2, right: 2),
-        child: IconButton(tooltip: tooltip, iconSize: 18, splashRadius: 16, visualDensity: VisualDensity.compact, icon: Icon(icon), onPressed: onTap),
-      );
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final tokens = theme.extension<StrasseDesignTheme>();
+    final size = tokens?.viewport.toolbarIconSize ?? 18;
+    return Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: tokens?.profile.spacing.xxs ?? 2,
+      ),
+      child: IconButton(
+        tooltip: tooltip,
+        iconSize: size,
+        splashRadius: size * 0.9,
+        visualDensity: VisualDensity.compact,
+        style: IconButton.styleFrom(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(
+              tokens?.viewport.actionButtonRadius ?? 10,
+            ),
+          ),
+        ),
+        icon: Icon(icon),
+        onPressed: onTap,
+      ),
+    );
+  }
 }
 
 class _GroupChip extends ConsumerWidget {
@@ -475,12 +510,24 @@ class _TabItemState extends ConsumerState<_TabItem> {
   @override
   Widget build(BuildContext context) {
     final t = widget.tab;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final cs = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final cs = theme.colorScheme;
+    final design = theme.extension<StrasseDesignTheme>();
+    final viewport = design?.viewport;
+    final palette = design?.palette;
+    final geometry = design?.profile.geometry;
     final sel = widget.selected;
     final color = sel
-        ? (Theme.of(context).colorScheme.surface)
-        : (_hover ? (dark ? Colors.white.withOpacity(0.055) : Colors.black.withOpacity(0.045)) : Colors.transparent);
+        ? (palette?.surface ?? cs.surface)
+        : (_hover
+            ? (palette?.selection.withOpacity(dark ? 0.55 : 0.45) ??
+                cs.onSurface.withOpacity(0.045))
+            : Colors.transparent);
+    final tabHeight = ((viewport?.toolbarHeight ?? 46) * 0.72)
+        .clamp(28.0, 38.0);
+    final tabRadius = viewport?.collectionRadius ?? geometry?.radiusMedium ?? 12;
+    final labelSize = design?.profile.typography.labelSize ?? 12.5;
     final nb = ref.read(browserProvider.notifier);
     final accent = t.isSecret ? StrasseColors.secretAccent : (widget.group != null ? Color(widget.group!.color) : (sel ? cs.primary : null));
     final tile = MouseRegion(
@@ -495,12 +542,12 @@ class _TabItemState extends ConsumerState<_TabItem> {
           onSecondaryTapDown: (d) => showTabMenu(context, ref, t, position: d.globalPosition),
           child: Container(
             width: widget.width,
-            height: widget.compact ? 30 : 35,
+            height: tabHeight,
             margin: EdgeInsets.symmetric(horizontal: 2, vertical: widget.compact ? 1 : 0),
             padding: EdgeInsets.only(left: t.pinned ? 0 : 11, right: 5),
             decoration: BoxDecoration(
               color: color,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(tabRadius),
               border: Border.all(
                 color: accent != null
                     ? accent.withOpacity(sel ? 0.70 : 0.38)
@@ -511,7 +558,7 @@ class _TabItemState extends ConsumerState<_TabItem> {
                   ? [
                       BoxShadow(
                         color: Colors.black.withOpacity(dark ? 0.16 : 0.055),
-                        blurRadius: 5,
+                        blurRadius: viewport?.panelElevation != null ? viewport!.panelElevation * 2 : 5,
                         offset: const Offset(0, 1),
                       ),
                     ]
@@ -524,7 +571,7 @@ class _TabItemState extends ConsumerState<_TabItem> {
                         ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
                         : (t.showHome ? Icon(t.isSecret ? Icons.visibility_off_rounded : Icons.home_outlined, size: 16) : FaviconView(url: t.url, size: 16)),
                     const SizedBox(width: 6),
-                    Expanded(child: Text(t.displayTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: sel ? FontWeight.w600 : FontWeight.w400, fontStyle: t.sleeping ? FontStyle.italic : FontStyle.normal))),
+                    Expanded(child: Text(t.displayTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: labelSize, fontWeight: sel ? (design?.profile.typography.strong ?? FontWeight.w600) : (design?.profile.typography.regular ?? FontWeight.w400), fontStyle: t.sleeping ? FontStyle.italic : FontStyle.normal))),
                     if (t.muted || t.audible || t.sleeping || t.containerId != null) TabBadges(tab: t, size: 13),
                     if (widget.width > 100 && (sel || _hover))
                       SizedBox(width: 24, height: 24, child: IconButton(padding: EdgeInsets.zero, iconSize: 14, splashRadius: 12, icon: const Icon(Icons.close_rounded), onPressed: () => nb.closeTab(t.id))),
@@ -540,8 +587,8 @@ class _TabItemState extends ConsumerState<_TabItem> {
         data: t.id,
         feedback: Material(
           elevation: 6,
-          borderRadius: BorderRadius.circular(8),
-          child: Container(width: 160, height: 32, padding: const EdgeInsets.symmetric(horizontal: 10), alignment: Alignment.centerLeft, child: Text(t.displayTitle, maxLines: 1, overflow: TextOverflow.ellipsis)),
+          borderRadius: BorderRadius.circular(geometry?.radiusSmall ?? 8),
+          child: Container(width: 160, height: tabHeight, padding: const EdgeInsets.symmetric(horizontal: 10), alignment: Alignment.centerLeft, child: Text(t.displayTitle, maxLines: 1, overflow: TextOverflow.ellipsis)),
         ),
         childWhenDragging: Opacity(opacity: 0.35, child: tile),
         child: Container(decoration: cand.isNotEmpty ? BoxDecoration(border: Border(left: BorderSide(color: cs.primary, width: 2))) : null, child: tile),
@@ -738,7 +785,11 @@ class _NavBar extends ConsumerWidget {
     final dlActive = dls.any((d) => d.isActive);
     final prog = ref.read(downloadsProvider.notifier).globalProgress;
     final ids = s.list('desktopToolbar', kDefaultToolbarDesktop).where(kActions.containsKey).toList();
-    final cs = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final design = theme.extension<StrasseDesignTheme>();
+    final viewport = design?.viewport;
+    final palette = design?.palette;
     final page = tab != null && !tab.showHome;
     final updateAvailable = ref.watch(appUpdateProvider).valueOrNull?.updateAvailable == true;
 
@@ -799,12 +850,14 @@ class _NavBar extends ConsumerWidget {
       final highlighted = (id == 'shield' && (st.secretView || s.b('isolationMode', false))) || active;
       final btn = IconButton(
         tooltip: tip,
-        iconSize: compact ? 18 : 20,
+        iconSize: viewport?.toolbarIconSize ?? (compact ? 18 : 20),
         splashRadius: 18,
         icon: Icon(icon, color: highlighted ? cs.primary : null),
         style: IconButton.styleFrom(
-          shape: const CircleBorder(),
-          backgroundColor: highlighted ? cs.primary.withOpacity(0.13) : null,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(viewport?.actionButtonRadius ?? 10),
+          ),
+          backgroundColor: highlighted ? (palette?.selection ?? cs.primary.withOpacity(0.13)) : null,
           minimumSize: Size(compact ? 32 : 36, compact ? 32 : 36),
         ),
         onPressed: f,
@@ -849,8 +902,8 @@ class _NavBar extends ConsumerWidget {
     final left = ids.where((i) => ['back', 'forward', 'reload', 'home'].contains(i)).toList();
     final right = ids.where((i) => !left.contains(i)).toList();
     return Container(
-      height: compact ? 42 : 50,
-      color: Theme.of(context).colorScheme.surface,
+      height: viewport?.toolbarHeight ?? (compact ? 42 : 50),
+      color: palette?.toolbar ?? cs.surface,
       padding: EdgeInsets.symmetric(horizontal: compact ? 5 : 8),
       child: Row(children: [
         for (final i in left) nav(i),
@@ -1004,9 +1057,9 @@ class _AwesomeBarState extends ConsumerState<_AwesomeBar> {
           showWhenUnlinked: false,
           offset: Offset(0, box.size.height + 4),
           child: Material(
-            elevation: 10,
-            borderRadius: BorderRadius.circular(12),
-            color: cs.surface,
+            elevation: viewport?.panelElevation ?? 10,
+            borderRadius: BorderRadius.circular(viewport?.menuRadius ?? 12),
+            color: palette?.surfaceOverlay ?? cs.surface,
             clipBehavior: Clip.antiAlias,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxHeight: 380),
@@ -1053,8 +1106,12 @@ class _AwesomeBarState extends ConsumerState<_AwesomeBar> {
   Widget build(BuildContext context) {
     final st = ref.watch(browserProvider);
     final tab = st.active;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final cs = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final cs = theme.colorScheme;
+    final design = theme.extension<StrasseDesignTheme>();
+    final viewport = design?.viewport;
+    final palette = design?.palette;
     final blocked = tab?.blockedCount ?? 0;
     final home = tab == null || tab.showHome;
     final secure = !home && tab.url.startsWith('https://');
@@ -1067,10 +1124,10 @@ class _AwesomeBarState extends ConsumerState<_AwesomeBar> {
     return CompositedTransformTarget(
       link: _link,
       child: Container(
-        height: widget.compact ? 32 : 40,
+        height: viewport?.searchFieldHeight ?? (widget.compact ? 32 : 40),
         decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(21),
+          color: palette?.surfaceSunken ?? cs.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(viewport?.searchFieldRadius ?? 21),
           border: Border.all(
             color: _focus.hasFocus ? cs.primary : cs.outlineVariant.withOpacity(0.55),
             width: _focus.hasFocus ? 1.5 : 0.8,
@@ -1168,10 +1225,13 @@ class _BookmarksBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final items = ref.watch(bookmarksProvider(null));
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+    final design = theme.extension<StrasseDesignTheme>();
+    final viewport = design?.viewport;
+    final palette = design?.palette;
     return Container(
-      height: 32,
-      color: Theme.of(context).colorScheme.surface,
+      height: ((viewport?.listRowHeight ?? 42) * 0.76).clamp(26.0, 40.0),
+      color: palette?.toolbarSecondary ?? theme.colorScheme.surface,
       padding: const EdgeInsets.symmetric(horizontal: 8),
       child: items.when(
         loading: () => const SizedBox.shrink(),
