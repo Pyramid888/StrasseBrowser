@@ -58,15 +58,18 @@ class StrasseUpdateService {
             .timeout(const Duration(seconds: 8));
         if (response.statusCode == HttpStatus.ok) {
           final release = jsonDecode(response.body) as Map<String, dynamic>;
-          releasePage = release['html_url'] as String? ?? _releasesPage;
-          notes = release['body'] as String?;
-          final assets = release['assets'] as List? ?? const [];
-          for (final item in assets) {
-            if (item is Map<String, dynamic>) {
-              final name = item['name'] as String? ?? '';
-              if (name == 'StrasseBrowser-Windows-Setup.exe') {
-                installerUrl = item['browser_download_url'] as String?;
-                break;
+          final releaseTag = (release['tag_name'] as String? ?? '').replaceFirst(RegExp(r'^v'), '');
+          if (releaseTag == latest) {
+            releasePage = release['html_url'] as String? ?? _releasesPage;
+            notes = release['body'] as String?;
+            final assets = release['assets'] as List? ?? const [];
+            for (final item in assets) {
+              if (item is Map<String, dynamic>) {
+                final name = item['name'] as String? ?? '';
+                if (name == 'StrasseBrowser-Windows-Setup.exe') {
+                  installerUrl = item['browser_download_url'] as String?;
+                  break;
+                }
               }
             }
           }
