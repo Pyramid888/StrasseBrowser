@@ -7,6 +7,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:window_manager/window_manager.dart';
 import 'core/theme.dart';
+import 'core/internal_routes.dart';
 import 'data/strasse_vault.dart';
 import 'core/utils.dart';
 import 'services/i18n.dart';
@@ -170,10 +171,22 @@ class _ReadyAppState extends ConsumerState<_ReadyApp> with WidgetsBindingObserve
         }));
       }
       _dropTimer ??= Timer.periodic(const Duration(seconds: 90), (_) => _checkDrop());
+      if (Platform.isWindows) unawaited(_checkBrowserUpdate());
     } catch (error) {
       if (mounted) setState(() => _engineError = error);
     } finally {
       if (mounted) setState(() => _engineLoading = false);
+    }
+  }
+
+  Future<void> _checkBrowserUpdate() async {
+    try {
+      final result = await ref.read(appUpdateProvider.future);
+      if (!mounted || !result.updateAvailable) return;
+      ref.read(toastProvider.notifier).state =
+          'StrasseBrowser ${result.latestVersion} est disponible. Ouvrez strasse://update pour la télécharger.';
+    } catch (_) {
+      // A GitHub outage must not delay browser startup.
     }
   }
 
@@ -288,6 +301,10 @@ class _ReadyAppState extends ConsumerState<_ReadyApp> with WidgetsBindingObserve
   }
 
   void _handleUri(Uri uri) {
+    if (strasseInternalPage(uri.toString()) != null) {
+      unawaited(ref.read(browserProvider.notifier).openTab(url: uri.toString()));
+      return;
+    }
     if (uri.scheme == 'pyramid' && uri.host == 'auth-callback') {
       unawaited(
         StrasseAccountService.handleAuthCallback(uri).catchError((Object error) {
