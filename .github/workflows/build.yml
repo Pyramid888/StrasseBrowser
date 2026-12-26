@@ -144,6 +144,12 @@ jobs:
       - name: Test iOS static content extension package
         run: flutter test test/ios_content_script_package_test.dart
 
+      - name: Analyze reusable Strasse design system
+        run: flutter analyze packages/strasse_design_system
+
+      - name: Test reusable Strasse design system
+        run: flutter test test/strasse_design_system_test.dart
+
       - name: Run complete Flutter test suite
         run: flutter test
 
