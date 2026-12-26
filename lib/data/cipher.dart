@@ -32,6 +32,7 @@ class KeyVault {
   static const _vaultQuickUnlockKeyName = 'strasse_vault_quick_unlock_v1';
   static const _splitMigrationKeyName = 'strasse_data_split_migration_v1';
   static const _vaultDeviceSecretName = 'pyramid_vault_device_secret_v2';
+  static const _vaultRecoveryKeyName = 'strasse_vault_recovery_key_v1';
   static const _biometricUnlockName = 'pyramid_vault_biometric_unlock_v1';
 
   static bool get _hasBiometricSecureStore =>
@@ -202,6 +203,35 @@ class KeyVault {
     }
     return result;
   }
+
+  static Future<void> storeVaultRecoveryKey(Uint8List key) async {
+    if (key.length != 32) throw const FormatException('La clé de récupération StrasseVault doit contenir 32 octets.');
+    await _storage.write(key: _vaultRecoveryKeyName, value: base64Encode(key));
+    final verified = await readVaultRecoveryKey();
+    if (verified == null || !_constantTimeEquals(key, verified)) {
+      verified?.fillRange(0, verified.length, 0);
+      throw StateError('La clé de récupération StrasseVault n’a pas pu être vérifiée.');
+    }
+    verified.fillRange(0, verified.length, 0);
+  }
+
+  static Future<Uint8List?> readVaultRecoveryKey() async {
+    final stored = await _storage.read(key: _vaultRecoveryKeyName);
+    if (stored == null || stored.isEmpty) return null;
+    List<int>? bytes;
+    try {
+      bytes = base64Decode(stored);
+      if (bytes.length != 32) throw const FormatException('Clé de récupération invalide.');
+      final result = Uint8List.fromList(bytes);
+      bytes.fillRange(0, bytes.length, 0);
+      return result;
+    } catch (_) {
+      bytes?.fillRange(0, bytes.length, 0);
+      throw StateError('La clé de récupération StrasseVault est corrompue.');
+    }
+  }
+
+  static Future<void> deleteVaultRecoveryKey() => _storage.delete(key: _vaultRecoveryKeyName);
 
   static Future<void> storeVaultQuickUnlockKey(Uint8List key) async {
     if (key.length != 32) {

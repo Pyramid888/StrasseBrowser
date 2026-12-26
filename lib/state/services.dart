@@ -68,6 +68,7 @@ class AppServices {
   final ProfileManager profiles;
 
   _VaultServices? _vault;
+  bool legacyVaultMigrationPending = false;
   int _vaultEpoch = 0;
   Future<void>? _vaultOpening;
   Future<void>? _vaultClosing;
@@ -276,9 +277,8 @@ class AppServices {
 
     if (legacyKey == null) {
       if (hasLegacyDatabase || hasLegacyPreferences) {
-        throw StateError(
-          'Des données historiques existent, mais leur clé de migration est absente. Les fichiers d’origine sont conservés.',
-        );
+        legacyVaultMigrationPending = true;
+        return;
       }
       await _retireLegacyMasterKeyWhenSafe();
       return;
@@ -405,9 +405,10 @@ class AppServices {
 
     final legacyKey = await KeyVault.readLegacyMasterKey();
     if (legacyKey == null) {
-      throw StateError(
-        'Une ancienne base de données existe pour ce profil, mais sa clé historique est absente. Les données sont conservées et la migration reste en attente.',
-      );
+      // The legacy database is encrypted with a key that no longer exists in
+      // this installation's secure storage. Preserve it and let the new vault open.
+      legacyVaultMigrationPending = true;
+      return;
     }
 
     AppDatabase? legacyDb;

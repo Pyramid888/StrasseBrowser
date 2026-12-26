@@ -14,6 +14,7 @@ import 'package:local_auth/local_auth.dart';
 import 'cipher.dart';
 import 'vault_envelope.dart';
 import 'vault_envelope_file_store.dart';
+import 'vault_recovery.dart';
 
 class StrasseVaultException implements Exception {
   final String message;
@@ -215,37 +216,48 @@ class StrasseVault {
       throw const StrasseVaultException('Un coffre StrasseVault existe déjà. Déverrouillez-le plutôt que de le remplacer.');
     }
 
-    // La clé maître du coffre est indépendante de la clé quotidienne du navigateur.
     final masterKey = _randomBytes(_keyLength);
+    final recoveryKey = _randomBytes(_keyLength);
+    final vaultId = VaultRecoveryCodec.createVaultId();
     final deviceSecret = await KeyVault.readOrCreateVaultDeviceSecret();
+    Uint8List? previousRecoveryKey;
+    var recoveryKeyStored = false;
     try {
-      final document = await _wrapMasterKeyDocument(
-        masterKey,
-        passphrase,
-        deviceSecret,
-      );
-      await _writeVaultDocument(
-        file,
-        document,
-        passphrase: passphrase,
-        deviceSecret: deviceSecret,
-        masterKey: masterKey,
-      );
-
-      // La copie historique n'est supprimée qu'après la validation du nouveau
-      // document. Le secret de périphérique reste dans le coffre natif.
+      previousRecoveryKey = await KeyVault.readVaultRecoveryKey();
+      final document = await _wrapMasterKeyDocument(masterKey, passphrase, deviceSecret);
+      document['recovery'] = VaultRecoveryCodec.wrapMasterKey(masterKey, recoveryKey, vaultId);
+      await KeyVault.storeVaultRecoveryKey(recoveryKey);
+      recoveryKeyStored = true;
+      try {
+        await _writeVaultDocument(file, document, passphrase: passphrase, deviceSecret: deviceSecret, masterKey: masterKey);
+      } catch (_) {
+        if (previousRecoveryKey == null) {
+          await KeyVault.deleteVaultRecoveryKey();
+        } else {
+          await KeyVault.storeVaultRecoveryKey(previousRecoveryKey);
+        }
+        recoveryKeyStored = false;
+        rethrow;
+      }
       if (_lockEpoch != generation) {
         throw const StrasseVaultException('La création de StrasseVault a été interrompue par un verrouillage.');
       }
       _masterKey = Uint8List.fromList(masterKey);
     } catch (_) {
-      if (await File(file.path + '.tmp').exists()) {
-        await File(file.path + '.tmp').delete();
+      if (recoveryKeyStored && !await file.exists()) {
+        if (previousRecoveryKey == null) {
+          await KeyVault.deleteVaultRecoveryKey();
+        } else {
+          await KeyVault.storeVaultRecoveryKey(previousRecoveryKey);
+        }
       }
+      if (await File(file.path + '.tmp').exists()) await File(file.path + '.tmp').delete();
       rethrow;
     } finally {
       masterKey.fillRange(0, masterKey.length, 0);
+      recoveryKey.fillRange(0, recoveryKey.length, 0);
       deviceSecret.fillRange(0, deviceSecret.length, 0);
+      previousRecoveryKey?.fillRange(0, previousRecoveryKey.length, 0);
     }
   }
 
@@ -526,25 +538,136 @@ class StrasseVault {
         throw const StrasseVaultException('Le changement de phrase secrète a été interrompu par un verrouillage.');
       }
 
-      final document = await _wrapMasterKeyDocument(
-        currentKey,
-        newPassphrase,
-        deviceSecret!,
-      );
+      final document = await _wrapMasterKeyDocument(currentKey, newPassphrase, deviceSecret!);
       if (_lockEpoch != generation) {
         throw const StrasseVaultException('Le changement de phrase secrète a été interrompu par un verrouillage.');
       }
-      await _writeVaultDocument(
-        file,
-        document,
-        passphrase: newPassphrase,
-        deviceSecret: deviceSecret!,
-        masterKey: currentKey,
-      );
+
+      final nextRecoveryKey = _randomBytes(_keyLength);
+      final nextVaultId = VaultRecoveryCodec.createVaultId();
+      Uint8List? previousRecoveryKey;
+      var recoveryKeyStored = false;
+      try {
+        previousRecoveryKey = await KeyVault.readVaultRecoveryKey();
+        document['recovery'] = VaultRecoveryCodec.wrapMasterKey(currentKey, nextRecoveryKey, nextVaultId);
+        await KeyVault.storeVaultRecoveryKey(nextRecoveryKey);
+        recoveryKeyStored = true;
+        try {
+          await _writeVaultDocument(file, document, passphrase: newPassphrase, deviceSecret: deviceSecret!, masterKey: currentKey);
+        } catch (_) {
+          if (previousRecoveryKey == null) {
+            await KeyVault.deleteVaultRecoveryKey();
+          } else {
+            await KeyVault.storeVaultRecoveryKey(previousRecoveryKey);
+          }
+          recoveryKeyStored = false;
+          rethrow;
+        }
+      } finally {
+        nextRecoveryKey.fillRange(0, nextRecoveryKey.length, 0);
+        previousRecoveryKey?.fillRange(0, previousRecoveryKey.length, 0);
+        if (!recoveryKeyStored && previousRecoveryKey == null) {
+          await KeyVault.deleteVaultRecoveryKey();
+        }
+      }
     } finally {
       currentKey.fillRange(0, currentKey.length, 0);
       deviceSecret?.fillRange(0, deviceSecret.length, 0);
       verifiedKey?.fillRange(0, verifiedKey.length, 0);
+    }
+  }
+
+  static Future<Uint8List> exportRecoveryCode() async {
+    final file = await _file();
+    await _recoverVaultFileState(file);
+    if (!await file.exists()) throw const StrasseVaultException('Le coffre StrasseVault n’a pas encore été créé.');
+    final dynamic decoded = jsonDecode(await file.readAsString());
+    if (decoded is! Map<String, dynamic> || decoded['recovery'] is! Map) {
+      throw const StrasseVaultException('Aucun code de récupération n’est associé à ce coffre.');
+    }
+    final recovery = Map<String, dynamic>.from(decoded['recovery'] as Map);
+    final vaultId = recovery['vaultId'] as String?;
+    final recoveryKey = await KeyVault.readVaultRecoveryKey();
+    if (vaultId == null || recoveryKey == null) {
+      recoveryKey?.fillRange(0, recoveryKey.length, 0);
+      throw const StrasseVaultException('Le code de récupération local est absent. Régénérez-le depuis un coffre déverrouillé.');
+    }
+    Uint8List? recoveredKey;
+    final activeKey = requireMasterKey();
+    try {
+      recoveredKey = VaultRecoveryCodec.unwrapMasterKey(recovery, recoveryKey, vaultId);
+      if (!_constantTimeEquals(recoveredKey, activeKey)) {
+        throw const StrasseVaultException('Le code de récupération local ne correspond pas à ce coffre.');
+      }
+      return VaultRecoveryCodec.encodeRecoveryFile(vaultId, recoveryKey);
+    } finally {
+      activeKey.fillRange(0, activeKey.length, 0);
+      recoveredKey?.fillRange(0, recoveredKey.length, 0);
+      recoveryKey.fillRange(0, recoveryKey.length, 0);
+    }
+  }
+
+  static Future<void> recoverWithRecoveryFile(List<int> recoveryFileBytes, String newPassphrase) =>
+      _serialize(() => _recoverWithRecoveryFile(recoveryFileBytes, newPassphrase));
+
+  static Future<void> _recoverWithRecoveryFile(List<int> recoveryFileBytes, String newPassphrase) async {
+    _validatePassphrase(newPassphrase);
+    await lock();
+    final generation = _lockEpoch;
+    final file = await _file();
+    await _recoverVaultFileState(file);
+    if (!await file.exists()) throw const StrasseVaultException('Aucun coffre local à récupérer n’a été trouvé.');
+
+    Uint8List? recoveryKey;
+    Uint8List? masterKey;
+    Uint8List? deviceSecret;
+    Uint8List? nextRecoveryKey;
+    Uint8List? previousRecoveryKey;
+    var recoveryKeyStored = false;
+    try {
+      final recoveryFile = VaultRecoveryCodec.decodeRecoveryFile(recoveryFileBytes);
+      final dynamic decoded = jsonDecode(await file.readAsString());
+      if (decoded is! Map<String, dynamic> || decoded['recovery'] is! Map) {
+        throw const StrasseVaultException('Ce coffre ne possède pas de clé de récupération compatible.');
+      }
+      final recoveryDocument = Map<String, dynamic>.from(decoded['recovery'] as Map);
+      final vaultId = recoveryDocument['vaultId'] as String?;
+      if (vaultId == null || vaultId != recoveryFile.vaultId) {
+        throw const StrasseVaultException('Ce fichier de récupération ne correspond pas à ce coffre.');
+      }
+      recoveryKey = recoveryFile.recoveryKey;
+      masterKey = VaultRecoveryCodec.unwrapMasterKey(recoveryDocument, recoveryKey, vaultId);
+      deviceSecret = await KeyVault.readOrCreateVaultDeviceSecret();
+      nextRecoveryKey = _randomBytes(_keyLength);
+      final nextVaultId = VaultRecoveryCodec.createVaultId();
+      final document = await _wrapMasterKeyDocument(masterKey, newPassphrase, deviceSecret);
+      document['recovery'] = VaultRecoveryCodec.wrapMasterKey(masterKey, nextRecoveryKey, nextVaultId);
+
+      previousRecoveryKey = await KeyVault.readVaultRecoveryKey();
+      await KeyVault.storeVaultRecoveryKey(nextRecoveryKey);
+      recoveryKeyStored = true;
+      try {
+        await _writeVaultDocument(file, document, passphrase: newPassphrase, deviceSecret: deviceSecret, masterKey: masterKey);
+      } catch (_) {
+        if (previousRecoveryKey == null) {
+          await KeyVault.deleteVaultRecoveryKey();
+        } else {
+          await KeyVault.storeVaultRecoveryKey(previousRecoveryKey);
+        }
+        recoveryKeyStored = false;
+        rethrow;
+      }
+      if (_lockEpoch != generation) {
+        throw const StrasseVaultException('La récupération de StrasseVault a été interrompue par un verrouillage.');
+      }
+      _masterKey = Uint8List.fromList(masterKey);
+    } finally {
+      recoveryKey?.fillRange(0, recoveryKey.length, 0);
+      masterKey?.fillRange(0, masterKey.length, 0);
+      deviceSecret?.fillRange(0, deviceSecret.length, 0);
+      nextRecoveryKey?.fillRange(0, nextRecoveryKey.length, 0);
+      previousRecoveryKey?.fillRange(0, previousRecoveryKey.length, 0);
+      if (!recoveryKeyStored && previousRecoveryKey == null) await KeyVault.deleteVaultRecoveryKey();
     }
   }
 
