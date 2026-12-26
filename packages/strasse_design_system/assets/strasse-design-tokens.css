@@ -11,6 +11,7 @@
   --sd-menu-presentation: sheet;
   --sd-surface-treatment: solid;
   --sd-font-family: system-ui, sans-serif;
+  --sd-monospace-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   --sd-icon-treatment: soft-rounded;
   --sd-accent: #167f78;
   --sd-accent-secondary: #397eac;
@@ -108,6 +109,7 @@
   --sd-menu-presentation: sheet;
   --sd-surface-treatment: liquid;
   --sd-font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  --sd-monospace-family: Menlo, monospace;
   --sd-icon-treatment: outline;
   --sd-accent: #007aff;
   --sd-accent-secondary: #5e5ce6;
@@ -150,6 +152,7 @@
   --sd-menu-presentation: sheet;
   --sd-surface-treatment: solid;
   --sd-font-family: Roboto, Arial, sans-serif;
+  --sd-monospace-family: "Roboto Mono", monospace;
   --sd-icon-treatment: duotone;
   --sd-accent: #1a73e8;
   --sd-accent-secondary: #526da8;
@@ -191,6 +194,7 @@
   --sd-menu-presentation: command-surface;
   --sd-surface-treatment: acrylic;
   --sd-font-family: "Segoe UI", Arial, sans-serif;
+  --sd-monospace-family: "Cascadia Code", Consolas, monospace;
   --sd-icon-treatment: fluent;
   --sd-accent: #0078d4;
   --sd-accent-secondary: #4f6bed;
@@ -233,6 +237,7 @@
   --sd-menu-presentation: classic-menu;
   --sd-surface-treatment: skeuomorphic;
   --sd-font-family: "Helvetica Neue", "Segoe UI", sans-serif;
+  --sd-monospace-family: Menlo, Consolas, monospace;
   --sd-icon-treatment: skeuomorphic;
   --sd-accent: #2676b8;
   --sd-accent-secondary: #5d87ab;
@@ -270,9 +275,11 @@
 
 [data-strasse-profile="oneui"][data-strasse-target="desktop"] {
   --sd-font-family: "Segoe UI", Arial, sans-serif;
+  --sd-monospace-family: Consolas, monospace;
 }
 [data-strasse-profile="material"][data-strasse-target="desktop"] {
   --sd-font-family: Arial, sans-serif;
+  --sd-monospace-family: Consolas, monospace;
   --sd-icon-treatment: rounded-filled;
 }
 [data-strasse-profile="fluent"][data-strasse-target="mobile"] {
@@ -280,9 +287,11 @@
 }
 [data-strasse-profile="retro"][data-strasse-target="mobile"] {
   --sd-font-family: "Helvetica Neue", Arial, sans-serif;
+  --sd-monospace-family: Menlo, monospace;
 }
 [data-strasse-profile="retro"][data-strasse-target="desktop"] {
   --sd-font-family: "Segoe UI", Tahoma, sans-serif;
+  --sd-monospace-family: Consolas, monospace;
 }
 
 
