@@ -58,8 +58,15 @@ class SettingsView extends ConsumerWidget {
     final services = ref.read(servicesProvider);
     Widget section(String t, String id) => Padding(
           key: ValueKey<String>('settings-section:$id'),
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 6),
-          child: Text(t, style: Theme.of(context).textTheme.titleSmall?.copyWith(color: Theme.of(context).colorScheme.primary)),
+          padding: const EdgeInsets.fromLTRB(18, 19, 18, 9),
+          child: Text(
+            t,
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w650,
+                  letterSpacing: 0.1,
+                ),
+          ),
         );
 
     final children = <Widget>[
@@ -328,10 +335,61 @@ class SettingsView extends ConsumerWidget {
       final key = child.key;
       return key is ValueKey<String> && key.value.startsWith('settings-section:');
     }, first + 1);
+    final selectedChildren = children.sublist(
+      first,
+      next < 0 ? children.length : next,
+    );
+    final heading = selectedChildren.first;
+    final entries = selectedChildren.skip(1).where((child) => child is! SizedBox).toList();
+    final themeId = s.str('uiTheme', 'strasse');
+    final radius = switch (themeId) {
+      'fluent' => 10.0,
+      'retro' => 8.0,
+      'ios' => 23.0,
+      'oneui' => 25.0,
+      'material' => 24.0,
+      _ => 19.0,
+    };
+    final grouped = entries.length == 1 && entries.single is _StrasseVaultSettingsPanel
+        ? entries.single
+        : Card(
+            color: Theme.of(context).colorScheme.surface,
+            elevation: 0,
+            margin: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(radius),
+              side: BorderSide(
+                color: Theme.of(context).colorScheme.outlineVariant.withOpacity(
+                      Theme.of(context).brightness == Brightness.dark ? 0.65 : 0.45,
+                    ),
+                width: 0.7,
+              ),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var index = 0; index < entries.length; index++) ...[
+                  if (index > 0)
+                    Divider(
+                      height: 1,
+                      thickness: 0.7,
+                      indent: 16,
+                      endIndent: 16,
+                      color: Theme.of(context).colorScheme.outlineVariant.withOpacity(0.65),
+                    ),
+                  entries[index],
+                ],
+              ],
+            ),
+          );
     return ListView(
       controller: controller,
-      padding: const EdgeInsets.only(bottom: 28),
-      children: children.sublist(first, next < 0 ? children.length : next),
+      padding: const EdgeInsets.fromLTRB(0, 0, 0, 28),
+      children: [
+        heading,
+        grouped,
+      ],
     );
   }
 }
