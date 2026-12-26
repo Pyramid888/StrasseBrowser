@@ -455,6 +455,7 @@ class _MobileShellState extends ConsumerState<MobileShell> {
     final cs = theme.colorScheme;
     final nb = ref.read(browserProvider.notifier);
     final tabs = state.visibleTabs;
+    final updateAvailable = ref.watch(appUpdateProvider).valueOrNull?.updateAvailable == true;
 
     final dark = theme.brightness == Brightness.dark;
     final safeBottom = MediaQuery.of(context).padding.bottom;
@@ -524,11 +525,38 @@ class _MobileShellState extends ConsumerState<MobileShell> {
                                 ),
                               ),
                             )
-                          : Icon(
-                              kActions[id]!.icon,
-                              size: id == 'back' || id == 'forward' ? 22 : 25,
-                              color: MobileActions.isActive(ref, id) ? cs.primary : null,
-                            ),
+                          : (id == 'menu' && updateAvailable
+                              ? Stack(
+                                  clipBehavior: Clip.none,
+                                  children: [
+                                    Icon(
+                                      kActions[id]!.icon,
+                                      size: 25,
+                                      color: MobileActions.isActive(ref, id) ? cs.primary : null,
+                                    ),
+                                    Positioned(
+                                      top: -1,
+                                      right: -2,
+                                      child: Container(
+                                        width: 9,
+                                        height: 9,
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFE24B4B),
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: dark ? const Color(0xFF252832) : Colors.white,
+                                            width: 1.5,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              : Icon(
+                                  kActions[id]!.icon,
+                                  size: id == 'back' || id == 'forward' ? 22 : 25,
+                                  color: MobileActions.isActive(ref, id) ? cs.primary : null,
+                                )),
                     ),
                   ),
                 ),
