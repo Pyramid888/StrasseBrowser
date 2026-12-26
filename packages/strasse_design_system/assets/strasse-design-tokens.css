@@ -1,0 +1,292 @@
+/*
+ * Strasse Design System — CSS token bridge
+ * Semantic roles are shared with the Flutter API. Host apps choose a profile
+ * with data-strasse-profile and an adaptive context with data-strasse-target.
+ */
+:root,
+[data-strasse-profile="strasse"] {
+  color-scheme: light;
+  --sd-accent: #167f78;
+  --sd-accent-secondary: #397eac;
+  --sd-on-accent: #ffffff;
+  --sd-canvas: #f3f7f6;
+  --sd-surface: #ffffff;
+  --sd-surface-raised: #ffffff;
+  --sd-surface-sunken: #e9f0ee;
+  --sd-surface-overlay: #f8fbfa;
+  --sd-text: #162725;
+  --sd-text-secondary: #566a67;
+  --sd-text-muted: #82938f;
+  --sd-border: #d8e3e0;
+  --sd-divider: #e6ecea;
+  --sd-focus: #167f78;
+  --sd-selection: #d8eeea;
+  --sd-toolbar: #f8fbfa;
+  --sd-toolbar-secondary: #ecf3f1;
+  --sd-radius-sm: 8px;
+  --sd-radius-md: 12px;
+  --sd-radius-lg: 18px;
+  --sd-radius-xl: 26px;
+  --sd-radius-pill: 999px;
+  --sd-space-unit: 4px;
+  --sd-space-1: 4px;
+  --sd-space-2: 8px;
+  --sd-space-3: 12px;
+  --sd-space-4: 16px;
+  --sd-space-6: 24px;
+  --sd-space-8: 32px;
+  --sd-control-height: 46px;
+  --sd-toolbar-height: 48px;
+  --sd-motion-fast: 110ms;
+  --sd-motion-standard: 190ms;
+  --sd-motion-emphasized: 320ms;
+  --sd-panel-radius: 12px;
+  --sd-panel-elevation: 2;
+  --sd-overlay-opacity: 1;
+  --sd-blur: 0px;
+}
+[data-strasse-profile="oneui"] {
+  --sd-accent: #3977d5;
+  --sd-accent-secondary: #668bc8;
+  --sd-canvas: #f2f3f6;
+  --sd-surface: #ffffff;
+  --sd-surface-raised: #ffffff;
+  --sd-surface-sunken: #e9ebf0;
+  --sd-surface-overlay: #fafafc;
+  --sd-text: #151820;
+  --sd-text-secondary: #626a78;
+  --sd-text-muted: #9299a4;
+  --sd-border: #e0e3e9;
+  --sd-divider: #e7e9ed;
+  --sd-selection: #dce8fc;
+  --sd-toolbar: #f6f7f9;
+  --sd-toolbar-secondary: #ebedf2;
+  --sd-radius-sm: 12px;
+  --sd-radius-md: 18px;
+  --sd-radius-lg: 25px;
+  --sd-radius-xl: 32px;
+  --sd-control-height: 50px;
+  --sd-toolbar-height: 62px;
+  --sd-panel-radius: 26px;
+  --sd-panel-elevation: 3;
+  --sd-overlay-opacity: .90;
+  --sd-blur: 18px;
+}
+[data-strasse-profile="ios"] {
+  --sd-accent: #007aff;
+  --sd-accent-secondary: #5e5ce6;
+  --sd-canvas: #f2f2f7;
+  --sd-surface: #ffffff;
+  --sd-surface-raised: #ffffff;
+  --sd-surface-sunken: #e5e5ea;
+  --sd-surface-overlay: #fafafc;
+  --sd-text: #111116;
+  --sd-text-secondary: #62626a;
+  --sd-text-muted: #8e8e93;
+  --sd-border: #d1d1d6;
+  --sd-divider: #e5e5ea;
+  --sd-selection: #d8e8ff;
+  --sd-toolbar: #f5f5f7;
+  --sd-toolbar-secondary: #e8e8ed;
+  --sd-radius-sm: 8px;
+  --sd-radius-md: 12px;
+  --sd-radius-lg: 18px;
+  --sd-radius-xl: 24px;
+  --sd-control-height: 44px;
+  --sd-toolbar-height: 56px;
+  --sd-panel-radius: 22px;
+  --sd-panel-elevation: 2;
+  --sd-overlay-opacity: .82;
+  --sd-blur: 24px;
+}
+[data-strasse-profile="material"] {
+  --sd-accent: #1a73e8;
+  --sd-accent-secondary: #526da8;
+  --sd-canvas: #f8f9ff;
+  --sd-surface: #ffffff;
+  --sd-surface-raised: #ffffff;
+  --sd-surface-sunken: #eff1f8;
+  --sd-surface-overlay: #e8ecf7;
+  --sd-text: #191b20;
+  --sd-text-secondary: #44474f;
+  --sd-text-muted: #747780;
+  --sd-border: #d8dae2;
+  --sd-divider: #e2e4ec;
+  --sd-selection: #d8e5ff;
+  --sd-toolbar: #f5f7ff;
+  --sd-toolbar-secondary: #e9edf8;
+  --sd-radius-sm: 10px;
+  --sd-radius-md: 16px;
+  --sd-radius-lg: 24px;
+  --sd-radius-xl: 32px;
+  --sd-radius-pill: 999px;
+  --sd-control-height: 48px;
+  --sd-toolbar-height: 56px;
+  --sd-panel-radius: 24px;
+  --sd-panel-elevation: 2;
+}
+[data-strasse-profile="fluent"] {
+  --sd-accent: #0078d4;
+  --sd-accent-secondary: #4f6bed;
+  --sd-canvas: #f3f5f7;
+  --sd-surface: #ffffff;
+  --sd-surface-raised: #ffffff;
+  --sd-surface-sunken: #edeff2;
+  --sd-surface-overlay: #f8f9fa;
+  --sd-text: #242424;
+  --sd-text-secondary: #5c5c5c;
+  --sd-text-muted: #858585;
+  --sd-border: #d7d7d7;
+  --sd-divider: #e5e5e5;
+  --sd-selection: #ddeeff;
+  --sd-toolbar: #f7f7f7;
+  --sd-toolbar-secondary: #eeeeee;
+  --sd-radius-sm: 4px;
+  --sd-radius-md: 6px;
+  --sd-radius-lg: 8px;
+  --sd-radius-xl: 12px;
+  --sd-control-height: 40px;
+  --sd-toolbar-height: 48px;
+  --sd-panel-radius: 10px;
+  --sd-panel-elevation: 4;
+  --sd-overlay-opacity: .92;
+  --sd-blur: 14px;
+}
+[data-strasse-profile="retro"] {
+  --sd-accent: #2676b8;
+  --sd-accent-secondary: #5d87ab;
+  --sd-canvas: #e2eaf2;
+  --sd-surface: #f8fbff;
+  --sd-surface-raised: #ffffff;
+  --sd-surface-sunken: #d5e1ec;
+  --sd-surface-overlay: #eaf2fa;
+  --sd-text: #172a3c;
+  --sd-text-secondary: #506a82;
+  --sd-text-muted: #7890a7;
+  --sd-border: #9cafc1;
+  --sd-divider: #bdcad6;
+  --sd-selection: #c8e2f8;
+  --sd-toolbar: #eaf3fb;
+  --sd-toolbar-secondary: #d0dfed;
+  --sd-radius-sm: 2px;
+  --sd-radius-md: 4px;
+  --sd-radius-lg: 6px;
+  --sd-radius-xl: 9px;
+  --sd-control-height: 42px;
+  --sd-toolbar-height: 52px;
+  --sd-panel-radius: 7px;
+  --sd-panel-elevation: 3;
+}
+/* Viewport adaptation remains generic: no application-specific selectors. */
+[data-strasse-target="mobile"] {
+  --sd-content-inset: 20px;
+  --sd-min-tap-target: 44px;
+  --sd-control-height: max(var(--sd-control-height), 44px);
+  --sd-menu-presentation: sheet;
+}
+[data-strasse-target="tablet"] {
+  --sd-content-inset: 26px;
+  --sd-min-tap-target: 44px;
+  --sd-menu-presentation: adaptive;
+}
+[data-strasse-target="desktop"] {
+  --sd-content-inset: 18px;
+  --sd-min-tap-target: 32px;
+  --sd-menu-presentation: popover;
+}
+@media (prefers-color-scheme: dark) {
+  :root,
+  [data-strasse-profile="strasse"] {
+    color-scheme: dark;
+    --sd-accent: #65cfc3;
+    --sd-accent-secondary: #83bce4;
+    --sd-canvas: #101918;
+    --sd-surface: #1b2725;
+    --sd-surface-raised: #24312e;
+    --sd-surface-sunken: #141f1d;
+    --sd-surface-overlay: #293633;
+    --sd-text: #e7f1ef;
+    --sd-text-secondary: #b1c2be;
+    --sd-text-muted: #819590;
+    --sd-border: #364642;
+    --sd-divider: #2c3b37;
+    --sd-selection: #254842;
+    --sd-toolbar: #182320;
+    --sd-toolbar-secondary: #202d2a;
+  }
+  [data-strasse-profile="oneui"] {
+    --sd-accent: #8cb5ff;
+    --sd-canvas: #111318;
+    --sd-surface: #1d222b;
+    --sd-surface-raised: #252b35;
+    --sd-surface-sunken: #171b22;
+    --sd-surface-overlay: #2c333f;
+    --sd-text: #f0f2f6;
+    --sd-text-secondary: #b7bfcc;
+    --sd-border: #353d4a;
+    --sd-divider: #2c333d;
+    --sd-selection: #293d5d;
+    --sd-toolbar: #191e26;
+    --sd-toolbar-secondary: #242b35;
+  }
+  [data-strasse-profile="ios"] {
+    --sd-accent: #0a84ff;
+    --sd-canvas: #101014;
+    --sd-surface: #1c1c20;
+    --sd-surface-raised: #28282d;
+    --sd-surface-sunken: #151519;
+    --sd-surface-overlay: #303036;
+    --sd-text: #f5f5f7;
+    --sd-text-secondary: #b7b7bf;
+    --sd-border: #39393f;
+    --sd-divider: #303036;
+    --sd-selection: #183d63;
+    --sd-toolbar: #1b1b20;
+    --sd-toolbar-secondary: #28282d;
+  }
+  [data-strasse-profile="material"] {
+    --sd-accent: #a8c7fa;
+    --sd-canvas: #111318;
+    --sd-surface: #1b1f27;
+    --sd-surface-raised: #242a35;
+    --sd-surface-sunken: #171b22;
+    --sd-surface-overlay: #2d3441;
+    --sd-text: #e2e2e9;
+    --sd-text-secondary: #c3c6d0;
+    --sd-border: #424753;
+    --sd-divider: #333945;
+    --sd-selection: #28466e;
+    --sd-toolbar: #191d24;
+    --sd-toolbar-secondary: #252b36;
+  }
+  [data-strasse-profile="fluent"] {
+    --sd-accent: #60cdff;
+    --sd-canvas: #1b1b1b;
+    --sd-surface: #242424;
+    --sd-surface-raised: #2d2d2d;
+    --sd-surface-sunken: #202020;
+    --sd-surface-overlay: #383838;
+    --sd-text: #f5f5f5;
+    --sd-text-secondary: #d1d1d1;
+    --sd-border: #4a4a4a;
+    --sd-divider: #3a3a3a;
+    --sd-selection: #103a55;
+    --sd-toolbar: #202020;
+    --sd-toolbar-secondary: #2b2b2b;
+  }
+  [data-strasse-profile="retro"] {
+    --sd-accent: #83c3f2;
+    --sd-canvas: #172a3c;
+    --sd-surface: #253e55;
+    --sd-surface-raised: #304e68;
+    --sd-surface-sunken: #1d3448;
+    --sd-surface-overlay: #3a5871;
+    --sd-text: #f0f6fb;
+    --sd-text-secondary: #c5d7e5;
+    --sd-border: #58748b;
+    --sd-divider: #405c73;
+    --sd-selection: #315d80;
+    --sd-toolbar: #29445b;
+    --sd-toolbar-secondary: #36546c;
+  }
+}
