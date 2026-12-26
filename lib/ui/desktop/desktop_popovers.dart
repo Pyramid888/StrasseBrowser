@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart' hide Text;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:strasse_design_system/strasse_design_system.dart';
 import 'package:window_manager/window_manager.dart';
 import '../../core/utils.dart';
 import '../../services/i18n.dart';
@@ -57,22 +58,52 @@ class _MenuRow extends StatelessWidget {
   final String? shortcut;
   final VoidCallback onTap;
   final bool checked;
-  const _MenuRow({required this.icon, required this.label, required this.onTap, this.shortcut, this.checked = false});
+
+  const _MenuRow({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.shortcut,
+    this.checked = false,
+  });
 
   @override
-  Widget build(BuildContext context) => InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-          child: Row(children: [
-            StrasseGlyph(icon: icon, tint: Theme.of(context).colorScheme.primary, size: 16, tileSize: 30),
-            const SizedBox(width: 14),
-            Expanded(child: Text(label, style: const TextStyle(fontSize: 13.5))),
-            if (checked) Icon(Icons.check_rounded, size: 18, color: Theme.of(context).colorScheme.primary),
-            if (shortcut != null) Text(shortcut!, style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
-          ]),
-        ),
-      );
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final tokens = theme.extension<StrasseDesignTheme>();
+    final viewport = tokens?.viewport;
+    final palette = tokens?.palette;
+    return StrasseMenuItem(
+      title: label,
+      leading: StrasseGlyph(
+        icon: icon,
+        tint: palette?.accent ?? theme.colorScheme.primary,
+        size: viewport?.toolbarIconSize ?? 16,
+        tileSize: viewport?.controlHeight ?? 30,
+      ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (checked)
+            Icon(
+              Icons.check_rounded,
+              size: 18,
+              color: palette?.accent ?? theme.colorScheme.primary,
+            ),
+          if (shortcut != null) ...[
+            if (checked) SizedBox(width: tokens?.profile.spacing.sm ?? 8),
+            Text(
+              shortcut!,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: palette?.textSecondary ?? theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ],
+      ),
+      onPressed: onTap,
+    );
+  }
 }
 
 /// Menu hamburger (style Firefox), entièrement personnalisable (réglage « desktopMenu »).
