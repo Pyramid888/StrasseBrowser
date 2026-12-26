@@ -393,3 +393,79 @@ jobs:
           path: build/ios/ipa/StrasseBrowser-iOS.ipa
           if-no-files-found: error
           retention-days: 14
+
+
+  publish-release:
+    name: Publish GitHub release
+    needs:
+      - android-apk
+      - windows-exe
+      - ios-ipa
+    if: \${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Read StrasseBrowser release version
+        id: version
+        shell: bash
+        run: |
+          VERSION="$(awk '$1 == "version:" { split($2, parts, "+"); print parts[1]; exit }' pubspec.yaml)"
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9.-]+)?$ ]]; then
+            echo "Invalid StrasseBrowser release version: $VERSION"
+            exit 1
+          fi
+          echo "value=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Download Android APK
+        uses: actions/download-artifact@v4
+        with:
+          name: StrasseBrowser-Android
+          path: release-assets/android
+
+      - name: Download unsigned iOS IPA
+        uses: actions/download-artifact@v4
+        with:
+          name: StrasseBrowser-iOS
+          path: release-assets/ios
+
+      - name: Download Windows archive
+        uses: actions/download-artifact@v4
+        with:
+          name: StrasseBrowser-Windows-x64
+          path: release-assets/windows
+
+      - name: Download Windows installer
+        uses: actions/download-artifact@v4
+        with:
+          name: StrasseBrowser-Windows-Setup
+          path: release-assets/windows-installer
+
+      - name: Verify release assets
+        shell: bash
+        run: |
+          test -s release-assets/android/StrasseBrowser-Android.apk
+          test -s release-assets/ios/StrasseBrowser-iOS.ipa
+          test -s release-assets/windows/StrasseBrowser-Windows-x64.zip
+          test -s release-assets/windows-installer/StrasseBrowser-Windows-Setup.exe
+
+      - name: Publish StrasseBrowser release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: StrasseBrowser-\${{ steps.version.outputs.value }}
+          target_commitish: main
+          name: StrasseBrowser \${{ steps.version.outputs.value }}
+          generate_release_notes: true
+          make_latest: true
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          files: |
+            release-assets/android/StrasseBrowser-Android.apk
+            release-assets/ios/StrasseBrowser-iOS.ipa
+            release-assets/windows/StrasseBrowser-Windows-x64.zip
+            release-assets/windows-installer/StrasseBrowser-Windows-Setup.exe
