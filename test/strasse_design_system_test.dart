@@ -30,6 +30,14 @@ void main() {
       expect(fluent.desktop.surfaceTreatment, SurfaceTreatment.acrylic);
       expect(retro.mobile.surfaceTreatment, SurfaceTreatment.skeuomorphic);
       expect(retro.desktop.menuPresentation, MenuPresentation.classicMenu);
+      expect(
+        StrasseDesignSystem.profile('material').desktop.searchFieldRadius,
+        999,
+      );
+      expect(
+        StrasseDesignSystem.profile('fluent').desktop.menuPresentation,
+        MenuPresentation.commandSurface,
+      );
     });
 
     test('creates a ThemeData with a semantic token extension', () {
@@ -45,6 +53,12 @@ void main() {
       expect(tokens.target, DesignTarget.mobile);
       expect(tokens.viewport.controlHeight, 48);
       expect(theme.colorScheme.primary, tokens.palette.accent);
+      expect(tokens.viewport.searchFieldRadius, 999);
+      expect(theme.cardTheme.shape, isA<RoundedRectangleBorder>());
+      expect(
+        theme.bottomSheetTheme.showDragHandle,
+        isTrue,
+      );
     });
 
     test('falls back to Strasse for an unknown profile ID', () {
