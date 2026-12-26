@@ -224,7 +224,8 @@ class SyncService {
       for (var index = 0; index < count; index++) {
         final start = index * chunkSize;
         final end = (start + chunkSize).clamp(0, encrypted.length).toInt();
-        final id = 'browser-v1-${index.toString().padLeft(4, '0')}';
+        final indexText = index.toString().padLeft(4, '0');
+        final id = 'browser-v1-$indexText';
         keepIds.add(id);
         rows.add({
           'user_id': _strasseUserId,
@@ -250,7 +251,8 @@ class SyncService {
           .eq('kind', 'browser')
           .like('id', 'browser-v1-%');
       for (final raw in existing) {
-        final id = '${(raw as Map)['id']}';
+        final row = Map<String, dynamic>.from(raw as Map);
+        final id = row['id']?.toString() ?? '';
         if (!keepIds.contains(id)) {
           await StrasseAccountService.client
               .from('sync_items')

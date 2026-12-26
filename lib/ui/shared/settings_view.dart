@@ -377,6 +377,7 @@ class _SettingsHubPageState extends State<SettingsHubPage> {
   }
 
   void _searchSettings(String value) {
+    setState(() {});
     final query = value.trim().toLowerCase();
     if (query.isEmpty) return;
     for (final category in _categories) {
