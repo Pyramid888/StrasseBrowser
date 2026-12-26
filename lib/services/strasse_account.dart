@@ -62,7 +62,7 @@ class _StrasseAuthPkceStorage extends GotrueAsyncStorage {
 class StrasseAccountService {
   static const String supabaseUrl = 'https://msgaoprkocgbsirbjaab.supabase.co';
   static const String publishableKey = 'sb_publishable_3TXETm0ckp57A6TQfyJ-eg_dD_EkyOd';
-  static const String redirectUri = 'pyramid://auth-callback';
+  static const String redirectUri = 'http://127.0.0.1:43829/auth-callback';
 
   static bool _initialized = false;
   static Object? _initializationError;
@@ -141,16 +141,59 @@ class StrasseAccountService {
       return true;
     }
 
-    return client.auth.signInWithOAuth(
-      OAuthProvider.google,
-      redirectTo: redirectUri,
-      scopes: 'openid email profile',
-      authScreenLaunchMode: LaunchMode.externalApplication,
-      queryParams: const {
-        'access_type': 'offline',
-        'prompt': 'select_account',
-      },
-    );
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 43829);
+    final callback = Completer<Map<String, String>>();
+    final subscription = server.listen((request) async {
+      final response = request.response;
+      if (request.uri.path != '/auth-callback') {
+        response.statusCode = HttpStatus.notFound;
+        response.write('Not found');
+        await response.close();
+        return;
+      }
+      final query = request.uri.queryParameters;
+      response.statusCode = query.containsKey('code') ? HttpStatus.ok : HttpStatus.badRequest;
+      response.headers.contentType = ContentType.html;
+      response.write(
+        '<!doctype html><html><head><meta charset="utf-8"><title>Strasse</title></head>'
+        '<body style="font:16px sans-serif;padding:32px;text-align:center">'
+        '<h2>Connexion Strasse terminée</h2><p>Vous pouvez fermer cette fenêtre et revenir à StrasseBrowser.</p></body></html>',
+      );
+      await response.close();
+      if (!callback.isCompleted) callback.complete(query);
+    });
+
+    try {
+      final launched = await client.auth.signInWithOAuth(
+        OAuthProvider.google,
+        redirectTo: redirectUri,
+        scopes: 'openid email profile',
+        authScreenLaunchMode: LaunchMode.externalApplication,
+        queryParams: const {
+          'access_type': 'offline',
+          'prompt': 'select_account',
+        },
+      );
+      if (!launched) throw StateError('Impossible d’ouvrir le navigateur pour la connexion Google.');
+      final query = await callback.future.timeout(
+        const Duration(minutes: 3),
+        onTimeout: () => throw TimeoutException('La connexion au compte Strasse a expiré.'),
+      );
+      final error = query['error_description'] ?? query['error'];
+      if (error != null && error.isNotEmpty) {
+        throw StateError('Google a refusé la connexion : $error');
+      }
+      final code = query['code'];
+      if (code == null || code.isEmpty) {
+        throw StateError('Le serveur Strasse n’a pas reçu le code OAuth.');
+      }
+      await client.auth.exchangeCodeForSession(code);
+      await ensureProfile();
+      return true;
+    } finally {
+      await subscription.cancel();
+      await server.close(force: true);
+    }
   }
 
   static Future<void> handleAuthCallback(Uri uri) async {
