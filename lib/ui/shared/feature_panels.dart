@@ -570,7 +570,10 @@ class _SyncPanelState extends ConsumerState<SyncPanel> {
         }
         if (mounted) setState(() => _strasseAccount = StrasseAccountService.account);
       });
-      StrasseAccountService.ensureProfile().then((_) {
+      StrasseAccountService.ensureProfile().then((_) async {
+        if (StrasseAccountService.account != null) {
+          await _syncSharedPreferences();
+        }
         if (mounted) setState(() => _strasseAccount = StrasseAccountService.account);
       }).catchError((Object error) {
         if (mounted) setState(() => _accountStatus = error.toString());
@@ -578,6 +581,40 @@ class _SyncPanelState extends ConsumerState<SyncPanel> {
     } else {
       _accountStatus = 'Compte Strasse indisponible : ${StrasseAccountService.initializationError ?? 'initialisation impossible'}';
     }
+  }
+
+  Future<void> _syncSharedPreferences() async {
+    if (StrasseAccountService.account == null) return;
+    final services = ref.read(servicesProvider);
+    final localKey = services.key('shared_ui_settings_updated_at');
+    final localUpdatedAt = services.prefs.getInt(localKey) ?? 0;
+    final remote = await StrasseAccountService.readSharedBrowserSettings();
+    if (!mounted) return;
+
+    if (remote != null) {
+      final remoteUpdatedAt = (remote['updatedAt'] as num?)?.toInt() ?? 0;
+      final rawValues = remote['values'];
+      final values = rawValues is Map
+          ? Map<String, dynamic>.from(rawValues)
+          : <String, dynamic>{};
+      if (remoteUpdatedAt > localUpdatedAt) {
+        ref.read(settingsProvider.notifier).applyShared(
+              values,
+              updatedAt: remoteUpdatedAt,
+            );
+        return;
+      }
+    }
+
+    final current = ref.read(settingsProvider);
+    final updatedAt = localUpdatedAt > 0
+        ? localUpdatedAt
+        : DateTime.now().millisecondsSinceEpoch;
+    await StrasseAccountService.writeSharedBrowserSettings(
+      SettingsNotifier.sharedValues(current),
+      updatedAt: updatedAt,
+    );
+    await services.prefs.setInt(localKey, updatedAt);
   }
 
   Future<void> _connectStrasse() async {
@@ -593,6 +630,7 @@ class _SyncPanelState extends ConsumerState<SyncPanel> {
       if (_strasseAccount == null) {
         final launched = await StrasseAccountService.signInWithGoogle();
         if (!launched) throw Exception('Impossible d’ouvrir la page de connexion Google.');
+        await _syncSharedPreferences();
         if (mounted) {
           final current = StrasseAccountService.account;
           setState(() {
