@@ -229,7 +229,7 @@ class Actions {
         }
         await showPanel(context, tr('Extensions'), const ExtensionsPanel());
       case 'settings':
-        await showPanel(context, tr('Paramètres'), const SettingsView(), width: 720);
+        await showPanel(context, tr('Paramètres'), const SettingsHubPage(), width: 980, height: 760);
       case 'find':
         if (hasPage) {
           ref.read(findProvider.notifier).state = const FindState(open: true);

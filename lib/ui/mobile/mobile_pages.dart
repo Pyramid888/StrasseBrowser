@@ -44,7 +44,7 @@ class ExtensionsPage extends StatelessWidget {
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
   @override
-  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('Paramètres')), body: const SettingsView());
+  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('Paramètres')), body: const SettingsHubPage());
 }
 
 class QrScannerPage extends StatefulWidget {
