@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart' hide Text, Actions;
+import 'package:flutter/material.dart' hide Actions;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:open_filex/open_filex.dart';
@@ -11,8 +11,10 @@ import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme.dart';
+import '../../data/models.dart';
 import '../../services/strasse_account.dart';
 import '../../state/providers.dart';
+import '../../state/services.dart';
 import 'actions.dart';
 import 'common.dart';
 import 'feature_panels.dart';
