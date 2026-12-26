@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart' hide Text;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:strasse_design_system/strasse_design_system.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../services/i18n.dart';
@@ -42,9 +43,22 @@ class _TabsManagerPageState extends ConsumerState<TabsManagerPage> {
     final st = ref.watch(browserProvider);
     final nb = ref.read(browserProvider.notifier);
     final tabs = st.tabs.where((t) => t.isSecret == _secret).toList();
-    final viewMode = ref.watch(settingsProvider).i('tabsViewMode', 0).clamp(0, 2);
     final theme = _secret ? mobileTheme(Brightness.dark, secret: true) : Theme.of(context);
+    final design = theme.extension<StrasseDesignTheme>();
+    final viewport = design?.viewport;
+    final palette = design?.palette;
+    final profile = design?.profile;
+    final currentSettings = ref.watch(settingsProvider);
+    final defaultViewMode = switch (viewport?.collectionPresentation) {
+      CollectionPresentation.verticalList => 1,
+      CollectionPresentation.layeredStack => 2,
+      _ => 0,
+    };
+    final viewMode = currentSettings.i('tabsViewMode', defaultViewMode).clamp(0, 2);
     final cs = theme.colorScheme;
+    final spacing = profile?.spacing;
+    final cardRadius = viewport?.collectionRadius ?? profile?.geometry.radiusLarge ?? 18;
+    final collectionGap = viewport?.collectionGap ?? spacing?.lg ?? 14;
 
     Future<void> open(TabState t) async {
       await nb.selectTab(t.id);
@@ -54,11 +68,18 @@ class _TabsManagerPageState extends ConsumerState<TabsManagerPage> {
     Widget card(TabState t) => _TabCard(tab: t, selected: t.id == st.activeId, onTap: () => open(t), onClose: () => nb.closeTab(t.id), onLong: () => showTabMenu(context, ref, t));
 
     final slivers = <Widget>[];
-    SliverGridDelegate grid() => const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisSpacing: 14, crossAxisSpacing: 14, childAspectRatio: 0.72);
+    SliverGridDelegate grid() => SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          mainAxisSpacing: collectionGap,
+          crossAxisSpacing: collectionGap,
+          childAspectRatio: viewport?.collectionPresentation == CollectionPresentation.cards
+              ? 0.72
+              : 0.78,
+        );
     void addGrid(List<TabState> l) {
       if (l.isEmpty) return;
       slivers.add(SliverPadding(
-        padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
+        padding: EdgeInsets.fromLTRB(spacing?.lg ?? 14, spacing?.sm ?? 6, spacing?.lg ?? 14, spacing?.sm ?? 6),
         sliver: SliverGrid(gridDelegate: grid(), delegate: SliverChildBuilderDelegate((_, i) => card(l[i]), childCount: l.length)),
       ));
     }
@@ -200,8 +221,15 @@ class _TabsManagerPageState extends ConsumerState<TabsManagerPage> {
         floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
         floatingActionButton: Row(mainAxisSize: MainAxisSize.min, children: [
           Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(color: cs.surfaceContainerHighest, borderRadius: BorderRadius.circular(30), boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 10)]),
+            padding: EdgeInsets.all(spacing?.xxs ?? 4),
+            decoration: BoxDecoration(
+              color: palette?.surfaceOverlay ?? cs.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(viewport?.panelRadius ?? 30),
+              border: Border.all(color: palette?.border ?? cs.outlineVariant),
+              boxShadow: viewport?.surfaceTreatment == SurfaceTreatment.solid
+                  ? const []
+                  : const [BoxShadow(color: Color(0x22000000), blurRadius: 10)],
+            ),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               _Segment(icon: Icons.tab_rounded, label: '${st.standardCount}', selected: !_secret, color: cs.primary, onTap: () => _switch(false)),
               _Segment(icon: Icons.visibility_off_rounded, label: '${st.secretCount}', selected: _secret, color: StrasseColors.secretAccent, onTap: () => _switch(true)),
