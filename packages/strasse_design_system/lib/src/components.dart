@@ -145,7 +145,7 @@ class StrasseIconControl extends StatelessWidget {
     final tokens = theme.extension<StrasseDesignTheme>();
     final geometry = tokens?.profile.geometry;
     final viewport = tokens?.viewport;
-    final radius = geometry?.radiusMedium ?? 12;
+    final radius = viewport?.actionButtonRadius ?? geometry?.radiusMedium ?? 12;
     final controlSize = size ?? viewport?.minimumTapTarget ?? 44;
     final palette = tokens?.palette;
     return Tooltip(
@@ -370,14 +370,12 @@ class StrasseActionButton extends StatelessWidget {
                   Icon(icon, size: viewport?.toolbarIconSize ?? 18, color: foreground),
                   SizedBox(width: tokens?.profile.spacing.sm ?? 8),
                 ],
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: foreground,
-                    ),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: foreground,
                   ),
                 ),
               ],
