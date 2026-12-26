@@ -68,7 +68,7 @@ class SettingsNotifier extends StateNotifier<BrowserSettings> {
     state = f(state);
     s.prefs.setString(s.key('settings'), s.cipher.encrypt(state.encode()));
     final updatedAt = DateTime.now().millisecondsSinceEpoch;
-    unawaited(s.prefs.setInt(s.key('shared_ui_settings_updated_at'), updatedAt));
+    s.prefs.setInt(s.key('shared_ui_settings_updated_at'), updatedAt);
     final currentAccount = StrasseAccountService.account;
     if (currentAccount != null) {
       unawaited(
@@ -104,7 +104,7 @@ class SettingsNotifier extends StateNotifier<BrowserSettings> {
     }
     state = next;
     s.prefs.setString(s.key('settings'), s.cipher.encrypt(state.encode()));
-    unawaited(s.prefs.setInt(s.key('shared_ui_settings_updated_at'), updatedAt));
+    s.prefs.setInt(s.key('shared_ui_settings_updated_at'), updatedAt);
     unawaited(s.engine.applyConfig(_engineConfig()));
   }
 
