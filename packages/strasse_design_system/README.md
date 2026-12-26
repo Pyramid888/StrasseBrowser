@@ -89,7 +89,7 @@ The package includes `assets/strasse-design-tokens.css`. Web-based apps can appl
 | `fluent` | Edge / Fluent 2 | Bottom navigation and lightweight acrylic panels | Side navigation, compact controls and command surfaces |
 | `retro` | Safari iOS 6 / Internet Explorer 8 Aero | Skeuomorphic mobile controls | Classic compact chrome and beveled surfaces |
 
-The profile ID is deliberately generic. An app can reuse any profile without inheriting browser-specific behavior. Component-level tokens include the omnibox/search field, toolbar icon size and gaps, action radius, card radius and padding, menu item height and radius, collection gap, list-row height and minimum target size.
+The profile ID is deliberately generic. An app can reuse any profile without inheriting browser-specific behavior. Component-level tokens include the omnibox/search field, toolbar icon size and gaps, action radius, card radius and padding, menu item height and radius, collection gap, list-row height and minimum target size. Viewports may override the system font and icon treatment independently, which is essential for profiles such as the retro mobile/desktop pair.
 
 ## Design rules
 
@@ -100,6 +100,7 @@ The profile ID is deliberately generic. An app can reuse any profile without inh
 - Translucency and blur are reserved for functional layers; avoid putting all content on glass.
 - Keep minimum touch targets larger on mobile than desktop.
 - Keep profile identity consistent across the suite while allowing each app to compose its own controls.
+- Font family and icon treatment are viewport tokens, not app-level switches. Always provide system fallbacks; never assume a font is installed or ship a proprietary system font with the package.
 
 ## Reference material
 
