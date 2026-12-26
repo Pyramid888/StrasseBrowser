@@ -489,3 +489,86 @@ class StrasseMenuItem extends StatelessWidget {
     );
   }
 }
+
+
+class StrasseAnimatedSwitcher extends StatelessWidget {
+  final Widget child;
+  final Duration? duration;
+  final Curve? curve;
+  final Curve? reverseCurve;
+  final TransitionBuilder? transitionBuilder;
+  final LayoutBuilder? layoutBuilder;
+
+  const StrasseAnimatedSwitcher({
+    super.key,
+    required this.child,
+    this.duration,
+    this.curve,
+    this.reverseCurve,
+    this.transitionBuilder,
+    this.layoutBuilder,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final motion = Theme.of(context)
+        .extension<StrasseDesignTheme>()
+        ?.profile
+        .motion;
+    return AnimatedSwitcher(
+      duration: duration ?? motion?.standard ?? const Duration(milliseconds: 190),
+      switchInCurve: curve ?? motion?.emphasizedCurve ?? Curves.easeOutCubic,
+      switchOutCurve: reverseCurve ?? motion?.standardCurve ?? Curves.easeOutCubic,
+      transitionBuilder: transitionBuilder ?? _fadeScale,
+      layoutBuilder: layoutBuilder ?? AnimatedSwitcher.defaultLayoutBuilder,
+      child: child,
+    );
+  }
+
+  static Widget _fadeScale(Widget child, Animation<double> animation) {
+    final curved = CurvedAnimation(
+      parent: animation,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    );
+    return FadeTransition(
+      opacity: curved,
+      child: ScaleTransition(
+        scale: Tween<double>(begin: 0.985, end: 1).animate(curved),
+        child: child,
+      ),
+    );
+  }
+}
+
+class StrasseMotion {
+  const StrasseMotion._();
+
+  static Duration durationOf(
+    BuildContext context, {
+    String phase = 'standard',
+  }) {
+    final motion = Theme.of(context)
+        .extension<StrasseDesignTheme>()
+        ?.profile
+        .motion;
+    return switch (phase) {
+      'fast' => motion?.fast ?? const Duration(milliseconds: 110),
+      'emphasized' => motion?.emphasized ?? const Duration(milliseconds: 320),
+      _ => motion?.standard ?? const Duration(milliseconds: 190),
+    };
+  }
+
+  static Curve curveOf(
+    BuildContext context, {
+    bool emphasized = false,
+  }) {
+    final motion = Theme.of(context)
+        .extension<StrasseDesignTheme>()
+        ?.profile
+        .motion;
+    return emphasized
+        ? motion?.emphasizedCurve ?? Curves.easeInOutCubic
+        : motion?.standardCurve ?? Curves.easeOutCubic;
+  }
+}
