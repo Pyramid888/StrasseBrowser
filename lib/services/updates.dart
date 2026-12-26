@@ -77,7 +77,7 @@ class StrasseUpdateService {
           final release = jsonDecode(response.body) as Map<String, dynamic>;
           final releaseTag = release['tag_name'] as String? ?? '';
           final tagVersion = RegExp(
-            r'(\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?)(?:\\+\\d+)?
+            r'(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)(?:\+\d+)?
             releasePage = release['html_url'] as String? ?? _releasesPage;
             notes = release['body'] as String?;
             final assets = release['assets'] as List? ?? const [];
