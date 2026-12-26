@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart' hide Text, Actions;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:strasse_design_system/strasse_design_system.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../../core/constants.dart';
 import '../../core/utils.dart';
@@ -601,43 +602,27 @@ class _SettingsHubPageState extends ConsumerState<SettingsHubPage> {
                 for (final category in items)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 2),
-                    child: ListTile(
+                    child: StrasseMenuItem(
                       selected: _selected == category.id,
-                      selectedTileColor: colors.secondaryContainer.withOpacity(0.75),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(15),
-                      ),
                       leading: StrasseGlyph(
                         icon: category.icon,
                         tint: category.tint,
                         size: 19,
                         tileSize: 38,
                       ),
-                      title: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              category.title,
-                              style: const TextStyle(fontWeight: FontWeight.w600),
-                            ),
-                          ),
-                          if (category.id == 'update' && updateAvailable)
-                            Container(
+                      title: category.title,
+                      subtitle: category.subtitle,
+                      trailing: category.id == 'update' && updateAvailable
+                          ? Container(
                               width: 8,
                               height: 8,
                               decoration: const BoxDecoration(
                                 color: Color(0xFFE24B4B),
                                 shape: BoxShape.circle,
                               ),
-                            ),
-                        ],
-                      ),
-                      subtitle: Text(
-                        category.subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      onTap: () => _select(category.id),
+                            )
+                          : null,
+                      onPressed: () => _select(category.id),
                     ),
                   ),
                 if (items.isEmpty)
