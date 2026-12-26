@@ -456,6 +456,10 @@ class _SettingsHubPageState extends State<SettingsHubPage> {
       Color(0xFF8A65B8), ['thème', 'theme', 'ios', 'safari', 'material', 'oneui', 'fluent', 'retro'],
     ),
     _SettingsCategory(
+      'pages', 'Pages Strasse', 'Accueil, Store et informations', Icons.dashboard_customize_rounded,
+      Color(0xFF388A9D), ['pages internes', 'newtab', 'home', 'about', 'update', 'store', 'strasse://'],
+    ),
+    _SettingsCategory(
       'language', 'Langue', 'Langue de l’interface', Icons.translate_rounded,
       Color(0xFFB36B38), ['langue', 'interface', 'français', 'english'],
     ),
@@ -674,6 +678,8 @@ class _SettingsHubPageState extends State<SettingsHubPage> {
     switch (_selected) {
       case 'themes':
         return const StrasseThemesPage();
+      case 'pages':
+        return const StrasseInternalPagesPage();
       case 'sync':
         return const StrasseAccountPage();
       case 'addons':
