@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../state/providers.dart';
 import '../../core/internal_routes.dart';
 import 'home_view.dart';
 import 'internal_pages_content.dart';
 import 'settings_view.dart';
 
-class StrasseInternalPage extends StatelessWidget {
+class StrasseInternalPage extends ConsumerWidget {
   final String page;
   final bool desktop;
 
@@ -15,14 +17,16 @@ class StrasseInternalPage extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final normalized = kStrasseInternalPages.containsKey(page) ? page : 'home';
     switch (normalized) {
       case 'newtab':
       case 'home':
         return HomeView(desktop: desktop);
       case 'settings':
-        return const SettingsHubPage();
+        return SettingsHubPage(
+          onClose: () => ref.read(browserProvider.notifier).goBack(),
+        );
       case 'update':
         return const StrasseUpdatePage();
       case 'about':
