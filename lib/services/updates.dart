@@ -80,7 +80,9 @@ class StrasseUpdateService {
 
           // Never install an asset belonging to a release older than the
           // source version currently published on the main branch.
-          if (releaseTag == latest) {
+          final sourceReleaseVersion = latest.split('+').first;
+          final publishedReleaseVersion = releaseTag.split('+').first;
+          if (publishedReleaseVersion == sourceReleaseVersion) {
             releasePage = release['html_url'] as String? ?? _releasesPage;
             notes = release['body'] as String?;
             final assets = release['assets'] as List? ?? const [];
