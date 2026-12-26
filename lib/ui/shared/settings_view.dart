@@ -620,7 +620,6 @@ class _StrasseVaultSettingsPanelState extends ConsumerState<_StrasseVaultSetting
     }
   }
 
-  @override
   Future<void> _downloadRecoveryCode() async {
     if (_busy || !ref.read(servicesProvider).vaultUnlocked) return;
     final current = await promptText(
@@ -640,6 +639,7 @@ class _StrasseVaultSettingsPanelState extends ConsumerState<_StrasseVaultSetting
     }
   }
 
+  @override
   Widget build(BuildContext context) {
     final unlocked = ref.watch(secretUnlockedProvider) &&
         ref.watch(servicesProvider).vaultUnlocked;

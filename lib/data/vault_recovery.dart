@@ -58,11 +58,14 @@ class VaultRecoveryCodec {
         enc.Encrypted(Uint8List.fromList(encryptedBytes)),
         iv: enc.IV(Uint8List.fromList(nonceBytes)),
       );
-      if (clear.length != keyLength) {
+      try {
+        if (clear.length != keyLength) {
+          throw const FormatException('Clé maître récupérée invalide.');
+        }
+        return Uint8List.fromList(clear);
+      } finally {
         clear.fillRange(0, clear.length, 0);
-        throw const FormatException('Clé maître récupérée invalide.');
       }
-      return Uint8List.fromList(clear);
     } catch (_) {
       throw const FormatException('Code de récupération invalide ou fichier altéré.');
     } finally {
