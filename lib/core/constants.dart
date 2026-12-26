@@ -44,7 +44,7 @@ const String kNewsFeedUrl = 'https://www.lemonde.fr/rss/une.xml';
 const String kDesktopUserAgent =
     'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15';
 
-const String kHomeUrl = 'pyramid://home';
+const String kHomeUrl = 'strasse://home';
 
 class QuickLink {
   final String title;
