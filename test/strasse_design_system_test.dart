@@ -1,0 +1,105 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:strasse_design_system/strasse_design_system.dart';
+
+void main() {
+  group('StrasseDesignSystem profiles', () {
+    test('exposes six app-agnostic profiles', () {
+      expect(
+        StrasseDesignSystem.profiles.keys.toSet(),
+        {'strasse', 'oneui', 'ios', 'material', 'fluent', 'retro'},
+      );
+    });
+
+    test('uses the same One UI profile with separate mobile and desktop ergonomics', () {
+      final profile = StrasseDesignSystem.profile('oneui');
+      expect(profile.mobile.navigationPlacement, NavigationPlacement.bottom);
+      expect(profile.mobile.usesLargeSectionTitles, isTrue);
+      expect(profile.mobile.controlHeight, greaterThan(profile.desktop.controlHeight));
+      expect(profile.desktop.collectionPresentation, CollectionPresentation.horizontalStrip);
+    });
+
+    test('keeps platform conventions in viewport tokens, not app-specific code', () {
+      final safari = StrasseDesignSystem.profile('ios');
+      final fluent = StrasseDesignSystem.profile('fluent');
+      final retro = StrasseDesignSystem.profile('retro');
+
+      expect(safari.mobile.surfaceTreatment, SurfaceTreatment.liquid);
+      expect(safari.desktop.navigationPlacement, NavigationPlacement.integrated);
+      expect(fluent.desktop.navigationPlacement, NavigationPlacement.side);
+      expect(fluent.desktop.surfaceTreatment, SurfaceTreatment.acrylic);
+      expect(retro.mobile.surfaceTreatment, SurfaceTreatment.skeuomorphic);
+      expect(retro.desktop.menuPresentation, MenuPresentation.classicMenu);
+    });
+
+    test('creates a ThemeData with a semantic token extension', () {
+      final theme = StrasseDesignSystem.themeData(
+        profileId: 'material',
+        brightness: Brightness.light,
+        target: DesignTarget.mobile,
+      );
+      final tokens = theme.extension<StrasseDesignTheme>();
+
+      expect(tokens, isNotNull);
+      expect(tokens!.profile.id, 'material');
+      expect(tokens.target, DesignTarget.mobile);
+      expect(tokens.viewport.controlHeight, 48);
+      expect(theme.colorScheme.primary, tokens.palette.accent);
+    });
+
+    test('falls back to Strasse for an unknown profile ID', () {
+      expect(StrasseDesignSystem.profile('missing').id, 'strasse');
+    });
+
+    test('supports AMOLED dark mode without losing profile identity', () {
+      final theme = StrasseDesignSystem.themeData(
+        profileId: 'oneui',
+        brightness: Brightness.dark,
+        target: DesignTarget.mobile,
+        amoled: true,
+      );
+      final tokens = theme.extension<StrasseDesignTheme>()!;
+
+      expect(theme.scaffoldBackgroundColor, Colors.black);
+      expect(tokens.profile.id, 'oneui');
+      expect(tokens.palette.canvas, Colors.black);
+    });
+  });
+
+  testWidgets('generic primitives read the active profile tokens', (tester) async {
+    final theme = StrasseDesignSystem.themeData(
+      profileId: 'fluent',
+      brightness: Brightness.light,
+      target: DesignTarget.desktop,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: theme,
+        home: Scaffold(
+          body: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                StrasseSurface(
+                  level: StrasseSurfaceLevel.raised,
+                  child: const Text('Reusable panel'),
+                ),
+                const SizedBox(height: 12),
+                const StrasseSearchField(hintText: 'Search all apps'),
+                const StrasseSectionHeading(
+                  title: 'General',
+                  subtitle: 'A shared section header',
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Reusable panel'), findsOneWidget);
+    expect(find.text('General'), findsOneWidget);
+    expect(find.byType(TextField), findsOneWidget);
+  });
+}
