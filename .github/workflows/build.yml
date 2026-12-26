@@ -401,7 +401,7 @@ jobs:
       - android-apk
       - windows-exe
       - ios-ipa
-    if: \${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -457,9 +457,9 @@ jobs:
       - name: Publish StrasseBrowser release
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: StrasseBrowser-\${{ steps.version.outputs.value }}
+          tag_name: StrasseBrowser-${{ steps.version.outputs.value }}
           target_commitish: main
-          name: StrasseBrowser \${{ steps.version.outputs.value }}
+          name: StrasseBrowser ${{ steps.version.outputs.value }}
           generate_release_notes: true
           make_latest: true
           overwrite_files: true
