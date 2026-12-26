@@ -497,7 +497,7 @@ class StrasseAnimatedSwitcher extends StatelessWidget {
   final Curve? curve;
   final Curve? reverseCurve;
   final TransitionBuilder? transitionBuilder;
-  final LayoutBuilder? layoutBuilder;
+  final AnimatedSwitcherLayoutBuilder? layoutBuilder;
 
   const StrasseAnimatedSwitcher({
     super.key,
@@ -526,15 +526,10 @@ class StrasseAnimatedSwitcher extends StatelessWidget {
   }
 
   static Widget _fadeScale(Widget child, Animation<double> animation) {
-    final curved = CurvedAnimation(
-      parent: animation,
-      curve: Curves.easeOutCubic,
-      reverseCurve: Curves.easeInCubic,
-    );
     return FadeTransition(
-      opacity: curved,
+      opacity: animation,
       child: ScaleTransition(
-        scale: Tween<double>(begin: 0.985, end: 1).animate(curved),
+        scale: Tween<double>(begin: 0.985, end: 1).animate(animation),
         child: child,
       ),
     );
