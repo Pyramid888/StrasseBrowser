@@ -196,10 +196,10 @@ class _ReadyAppState extends ConsumerState<_ReadyApp> with WidgetsBindingObserve
             ? Map<String, dynamic>.from(rawValues)
             : <String, dynamic>{};
         if (remoteUpdatedAt > localUpdatedAt) {
-          ref.read(settingsProvider.notifier).applyShared(
-                values,
-                updatedAt: remoteUpdatedAt,
-              );
+          await ref.read(settingsProvider.notifier).applyShared(
+            values,
+            updatedAt: remoteUpdatedAt,
+          );
           return;
         }
       }
