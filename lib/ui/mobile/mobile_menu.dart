@@ -206,7 +206,11 @@ class _MenuRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final enabled = MobileActions.isEnabled(ref, def.id);
     final active = MobileActions.isActive(ref, def.id);
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final design = theme.extension<StrasseDesignTheme>();
+    final viewport = design?.viewport;
+    final profile = design?.profile;
 
     return Opacity(
       opacity: enabled ? 1 : 0.38,
@@ -229,7 +233,7 @@ class _MenuRow extends ConsumerWidget {
                   icon: def.icon,
                   tint: active ? colors.primary : colors.secondary,
                   size: 21,
-                  tileSize: 43,
+                  tileSize: viewport?.controlHeight ?? 43,
                 ),
                 const SizedBox(height: 5),
                 Padding(
@@ -239,7 +243,7 @@ class _MenuRow extends ConsumerWidget {
                     textAlign: TextAlign.center,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: profile?.typography.captionSize ?? 10.5, height: profile?.typography.lineHeight ?? 1.12, fontWeight: profile?.typography.medium ?? FontWeight.w500),
+                    style: TextStyle(fontSize: profile?.typography.captionSize ?? 10.5, height: profile?.typography.lineHeight ?? 1.12, fontWeight: profile?.typography.medium ?? FontWeight.w500),
                   ),
                 ),
               ],
