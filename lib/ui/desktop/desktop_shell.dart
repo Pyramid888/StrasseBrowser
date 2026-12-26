@@ -189,9 +189,17 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
     final find = ref.watch(findProvider);
     final overlay = ref.watch(overlayOpenProvider);
     final tab = st.active;
-    final cs = Theme.of(context).colorScheme;
-    final vertical = s.b('verticalTabs', false);
-    final compact = s.b('desktopCompactMode', false);
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final design = theme.extension<StrasseDesignTheme>();
+    final vertical = s.b(
+      'verticalTabs',
+      design?.viewport.navigationPlacement == NavigationPlacement.side,
+    );
+    final compact = s.b(
+      'desktopCompactMode',
+      design?.viewport.usesCompactChrome ?? false,
+    );
     final appMode = tab?.appMode ?? false;
 
     ref.listen<String?>(toastProvider, (prev, next) {
@@ -449,8 +457,15 @@ class _GroupChip extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final nb = ref.read(browserProvider.notifier);
+    final theme = Theme.of(context);
+    final design = theme.extension<StrasseDesignTheme>();
+    final viewport = design?.viewport;
+    final profile = design?.profile;
     return Padding(
-      padding: const EdgeInsets.only(right: 3, bottom: 4),
+      padding: EdgeInsets.only(
+        right: viewport?.collectionGap ?? 3,
+        bottom: profile?.spacing.xxs ?? 4,
+      ),
       child: GestureDetector(
         onTap: () => nb.updateGroup(group.id, collapsed: !group.collapsed),
         onSecondaryTapDown: (d) async {
@@ -476,11 +491,29 @@ class _GroupChip extends ConsumerWidget {
           }
         },
         child: Container(
-          height: 24,
-          padding: const EdgeInsets.symmetric(horizontal: 9),
+          height: viewport?.collectionItemHeight != null
+              ? (viewport!.collectionItemHeight * 0.42).clamp(22.0, 30.0)
+              : 24,
+          padding: EdgeInsets.symmetric(
+            horizontal: profile?.spacing.md ?? 9,
+          ),
           alignment: Alignment.center,
-          decoration: BoxDecoration(color: Color(group.color), borderRadius: BorderRadius.circular(12)),
-          child: Text(group.collapsed ? '${group.name} ›' : group.name, style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+          decoration: BoxDecoration(
+            color: Color(group.color),
+            borderRadius: BorderRadius.circular(
+              viewport?.collectionRadius ?? profile?.geometry.radiusPill ?? 12,
+            ),
+          ),
+          child: Text(
+            group.collapsed ? '${group.name} ›' : group.name,
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: profile?.typography.captionSize ?? 11.5,
+              fontWeight: profile?.typography.strong ?? FontWeight.w700,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
         ),
       ),
     );
@@ -680,19 +713,22 @@ class _AppBarDesktop extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+    final design = theme.extension<StrasseDesignTheme>();
+    final viewport = design?.viewport;
+    final palette = design?.palette;
     final nb = ref.read(browserProvider.notifier);
     return Container(
-      height: 42,
-      color: Theme.of(context).colorScheme.surfaceContainerLow,
+      height: viewport?.toolbarHeight ?? 42,
+      color: palette?.toolbarSecondary ?? theme.colorScheme.surfaceContainerLow,
       child: Row(children: [
-        const SizedBox(width: 12),
-        FaviconView(url: tab.url, size: 18),
+        SizedBox(width: design?.profile.spacing.lg ?? 12),
+        FaviconView(url: tab.url, size: viewport?.toolbarIconSize ?? 18),
         const SizedBox(width: 8),
         Expanded(
           child: DragToMoveArea(child: Align(alignment: Alignment.centerLeft, child: Text(tab.displayTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)))),
         ),
-        IconButton(iconSize: 18, icon: const Icon(Icons.refresh_rounded), onPressed: nb.reloadOrStop),
+        IconButton(iconSize: viewport?.toolbarIconSize ?? 18, icon: const Icon(Icons.refresh_rounded), onPressed: nb.reloadOrStop),
         const _WindowButtons(),
       ]),
     );
