@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/widgets.dart' show WidgetsBinding;
 import '../data/extra_repositories.dart';
 import '../data/models.dart';
 import '../data/repositories.dart';
@@ -9,6 +10,7 @@ import '../services/page_tools.dart';
 import '../services/profiles.dart';
 import '../services/sync.dart';
 import '../services/updates.dart';
+import '../services/i18n.dart';
 import '../services/strasse_account.dart';
 import '../services/translator.dart';
 import '../services/tts.dart';
@@ -81,31 +83,52 @@ class SettingsNotifier extends StateNotifier<BrowserSettings> {
     unawaited(s.engine.applyConfig(_engineConfig()));
   }
 
-  void applyShared(Map<String, dynamic> values, {required int updatedAt}) {
+  Future<void> applyShared(
+    Map<String, dynamic> values, {
+    required int updatedAt,
+  }) async {
     var next = state;
     for (final entry in values.entries) {
       final value = entry.value;
       switch (entry.key) {
         case 'themeMode':
           if (value is num) next = next.copyWith(themeMode: value.toInt());
+          break;
         case 'searchEngine':
           if (value is String) next = next.copyWith(searchEngine: value);
+          break;
         case 'forceDark':
           if (value is bool) next = next.copyWith(forceDark: value);
+          break;
         case 'desktopModeDefault':
           if (value is bool) next = next.copyWith(desktopModeDefault: value);
+          break;
         case 'showBookmarksBar':
           if (value is bool) next = next.copyWith(showBookmarksBar: value);
+          break;
         case 'textScale':
           if (value is num) next = next.copyWith(textScale: value.toDouble());
+          break;
         default:
           next = next.with_(entry.key, value);
+          break;
       }
     }
+
     state = next;
     s.prefs.setString(s.key('settings'), s.cipher.encrypt(state.encode()));
     s.prefs.setInt(s.key('shared_ui_settings_updated_at'), updatedAt);
-    unawaited(s.engine.applyConfig(_engineConfig()));
+
+    final language = values['uiLang'];
+    if (language is String) {
+      await I18n.load(
+        I18n.resolve(
+          language,
+          WidgetsBinding.instance.platformDispatcher.locale.languageCode,
+        ),
+      );
+    }
+    await s.engine.applyConfig(_engineConfig());
   }
 
   /// Raccourci pour les réglages extensibles (clé/valeur).
