@@ -48,7 +48,7 @@ class StrasseDesignTheme extends ThemeExtension<StrasseDesignTheme> {
 class StrasseDesignSystem {
   StrasseDesignSystem._();
 
-  static const Map<String, DesignProfile> profiles = strasseDesignProfiles;
+  static final Map<String, DesignProfile> profiles = strasseDesignProfiles;
 
   static DesignProfile profile(String id) =>
       profiles[id] ?? profiles['strasse']!;
