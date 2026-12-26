@@ -148,7 +148,7 @@ Future<void> showSettingsDialog(BuildContext context) {
     builder: (ctx) => Dialog(
       clipBehavior: Clip.antiAlias,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 720, maxHeight: 640),
+        constraints: const BoxConstraints(maxWidth: 980, maxHeight: 760),
         child: Column(children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 12, 8, 0),
@@ -157,7 +157,7 @@ Future<void> showSettingsDialog(BuildContext context) {
               IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => Navigator.pop(ctx)),
             ]),
           ),
-          const Expanded(child: SettingsView()),
+          const Expanded(child: SettingsHubPage()),
         ]),
       ),
     ),

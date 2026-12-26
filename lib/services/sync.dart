@@ -223,7 +223,7 @@ class SyncService {
       final rows = <Map<String, dynamic>>[];
       for (var index = 0; index < count; index++) {
         final start = index * chunkSize;
-        final end = (start + chunkSize).clamp(0, encrypted.length);
+        final end = (start + chunkSize).clamp(0, encrypted.length).toInt();
         final id = 'browser-v1-${index.toString().padLeft(4, '0')}';
         keepIds.add(id);
         rows.add({

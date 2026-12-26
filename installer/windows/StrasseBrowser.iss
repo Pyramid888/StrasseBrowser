@@ -1,6 +1,6 @@
 ; Script generated for StrasseBrowser Windows x64.
 #define AppName "StrasseBrowser"
-#define AppVersion "1.0.2"
+#define AppVersion "1.1.2"
 #define AppPublisher "Pyramid888"
 #define AppExeName "pyramid_browser.exe"
 
@@ -23,7 +23,7 @@ Compression=lzma2
 SolidCompression=yes
 CloseApplications=yes
 RestartApplications=no
-OutputBaseFilename=StrasseBrowser-Setup-1.0.2
+OutputBaseFilename=StrasseBrowser-Setup-1.1.2
 
 [Languages]
 Name: "french"; MessagesFile: "compiler:Languages\French.isl"
@@ -38,6 +38,12 @@ Source: "..\..\build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: ign
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"; Tasks: desktopicon
+
+[Registry]
+Root: HKCU; Subkey: "Software\Classes\pyramid"; ValueType: string; ValueName: ""; ValueData: "URL:StrasseBrowser Protocol"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\pyramid"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
+Root: HKCU; Subkey: "Software\Classes\pyramid\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#AppExeName},0"
+Root: HKCU; Subkey: "Software\Classes\pyramid\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExeName}"" ""%1"""
 
 [Run]
 Filename: "{app}\{#AppExeName}"; Description: "Lancer {#AppName}"; WorkingDir: "{app}"; Flags: nowait postinstall skipifsilent

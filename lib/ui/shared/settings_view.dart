@@ -609,7 +609,10 @@ class _StrasseVaultSettingsPanelState extends ConsumerState<_StrasseVaultSetting
     setState(() => _busy = true);
     try {
       await StrasseVault.changePassphrase(current, next);
-      if (mounted) toast(ref, 'Phrase secrète StrasseVault modifiée.');
+      if (mounted) {
+        toast(ref, 'Phrase secrète modifiée. Un nouveau code de récupération a été généré.');
+        await saveStrasseVaultRecoveryFile(context);
+      }
     } catch (error) {
       if (mounted) toast(ref, 'Impossible de modifier la phrase secrète : $error');
     } finally {
@@ -618,6 +621,25 @@ class _StrasseVaultSettingsPanelState extends ConsumerState<_StrasseVaultSetting
   }
 
   @override
+  Future<void> _downloadRecoveryCode() async {
+    if (_busy || !ref.read(servicesProvider).vaultUnlocked) return;
+    final current = await promptText(
+      context,
+      'Confirmez votre phrase secrète pour générer un code de récupération',
+      obscure: true,
+    );
+    if (current == null || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await StrasseVault.changePassphrase(current, current);
+      if (mounted) await saveStrasseVaultRecoveryFile(context);
+    } catch (error) {
+      if (mounted) toast(ref, 'Impossible de générer le code de récupération : $error');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Widget build(BuildContext context) {
     final unlocked = ref.watch(secretUnlockedProvider) &&
         ref.watch(servicesProvider).vaultUnlocked;
@@ -676,6 +698,15 @@ class _StrasseVaultSettingsPanelState extends ConsumerState<_StrasseVaultSetting
                     : 'Déverrouillez le coffre pour modifier sa phrase secrète.'),
                 enabled: unlocked && !_busy,
                 onTap: _changePassphrase,
+              ),
+              ListTile(
+                leading: const Icon(Icons.download_for_offline_rounded),
+                title: const Text('Télécharger le code de récupération'),
+                subtitle: Text(unlocked
+                    ? 'Un fichier secret permet de réinitialiser la phrase sur ce coffre.'
+                    : 'Déverrouillez le coffre pour générer ou renouveler le fichier.'),
+                enabled: unlocked && !_busy,
+                onTap: _downloadRecoveryCode,
               ),
               const Padding(
                 padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
