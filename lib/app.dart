@@ -171,11 +171,50 @@ class _ReadyAppState extends ConsumerState<_ReadyApp> with WidgetsBindingObserve
         }));
       }
       _dropTimer ??= Timer.periodic(const Duration(seconds: 90), (_) => _checkDrop());
-      if (Platform.isWindows) unawaited(_checkBrowserUpdate());
+      unawaited(_checkBrowserUpdate());
+      unawaited(_syncSharedAccountSettings());
     } catch (error) {
       if (mounted) setState(() => _engineError = error);
     } finally {
       if (mounted) setState(() => _engineLoading = false);
+    }
+  }
+
+  Future<void> _syncSharedAccountSettings() async {
+    if (StrasseAccountService.account == null) return;
+    try {
+      final services = ref.read(servicesProvider);
+      final localKey = services.key('shared_ui_settings_updated_at');
+      final localUpdatedAt = services.prefs.getInt(localKey) ?? 0;
+      final remote = await StrasseAccountService.readSharedBrowserSettings();
+      if (!mounted) return;
+
+      if (remote != null) {
+        final remoteUpdatedAt = (remote['updatedAt'] as num?)?.toInt() ?? 0;
+        final rawValues = remote['values'];
+        final values = rawValues is Map
+            ? Map<String, dynamic>.from(rawValues)
+            : <String, dynamic>{};
+        if (remoteUpdatedAt > localUpdatedAt) {
+          ref.read(settingsProvider.notifier).applyShared(
+                values,
+                updatedAt: remoteUpdatedAt,
+              );
+          return;
+        }
+      }
+
+      final current = ref.read(settingsProvider);
+      final updatedAt = localUpdatedAt > 0
+          ? localUpdatedAt
+          : DateTime.now().millisecondsSinceEpoch;
+      await StrasseAccountService.writeSharedBrowserSettings(
+        SettingsNotifier.sharedValues(current),
+        updatedAt: updatedAt,
+      );
+      await services.prefs.setInt(localKey, updatedAt);
+    } catch (_) {
+      // Account settings sync is optional and must never prevent browsing.
     }
   }
 
