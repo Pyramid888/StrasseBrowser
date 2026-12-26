@@ -1,0 +1,164 @@
+import 'dart:async';
+
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+class StrasseAccountInfo {
+  final String userId;
+  final String email;
+  final String displayName;
+  final String? avatarUrl;
+
+  const StrasseAccountInfo({
+    required this.userId,
+    required this.email,
+    required this.displayName,
+    this.avatarUrl,
+  });
+}
+
+class _StrasseAuthSessionStorage extends LocalStorage {
+  final FlutterSecureStorage _storage = const FlutterSecureStorage();
+
+  @override
+  Future<void> initialize() async {}
+
+  @override
+  Future<String?> accessToken() => _storage.read(key: supabasePersistSessionKey);
+
+  @override
+  Future<bool> hasAccessToken() => _storage.containsKey(key: supabasePersistSessionKey);
+
+  @override
+  Future<void> persistSession(String persistSessionString) =>
+      _storage.write(key: supabasePersistSessionKey, value: persistSessionString);
+
+  @override
+  Future<void> removePersistedSession() =>
+      _storage.delete(key: supabasePersistSessionKey);
+}
+
+class _StrasseAuthPkceStorage extends GotrueAsyncStorage {
+  final FlutterSecureStorage _storage = const FlutterSecureStorage();
+
+  @override
+  Future<String?> getItem({required String key}) => _storage.read(key: key);
+
+  @override
+  Future<void> setItem({required String key, required String value}) =>
+      _storage.write(key: key, value: value);
+
+  @override
+  Future<void> removeItem({required String key}) =>
+      _storage.delete(key: key);
+}
+
+/// Supabase Auth is the Strasse account identity. Google is only the login
+/// provider; the stable Supabase user UUID is shared by every Strasse app.
+class StrasseAccountService {
+  static const String supabaseUrl = 'https://msgaoprkocgbsirbjaab.supabase.co';
+  static const String publishableKey = 'sb_publishable_3TXETm0ckp57A6TQfyJ-eg_dD_EkyOd';
+  static const String redirectUri = 'pyramid://auth-callback';
+
+  static bool _initialized = false;
+  static Object? _initializationError;
+
+  static bool get isInitialized => _initialized;
+  static Object? get initializationError => _initializationError;
+
+  static SupabaseClient get client {
+    if (!_initialized) {
+      throw StateError('Le service de compte Strasse n’est pas initialisé.');
+    }
+    return Supabase.instance.client;
+  }
+
+  static Stream<void> get changes => client.auth.onAuthStateChange.map((_) {});
+
+  static StrasseAccountInfo? get account {
+    if (!_initialized) return null;
+    final user = client.auth.currentUser;
+    if (user == null) return null;
+    final metadata = user.userMetadata ?? const <String, dynamic>{};
+    final displayName = '\${metadata['full_name'] ?? metadata['name'] ?? user.email?.split('@').first ?? 'Utilisateur Strasse'}';
+    final avatar = metadata['avatar_url'] ?? metadata['picture'];
+    return StrasseAccountInfo(
+      userId: user.id,
+      email: user.email ?? '',
+      displayName: displayName,
+      avatarUrl: avatar is String && avatar.isNotEmpty ? avatar : null,
+    );
+  }
+
+  static Future<void> initialize() async {
+    if (_initialized) return;
+    try {
+      await Supabase.initialize(
+        url: supabaseUrl,
+        publishableKey: publishableKey,
+        authOptions: FlutterAuthClientOptions(
+          authFlowType: AuthFlowType.pkce,
+          autoRefreshToken: true,
+          localStorage: _StrasseAuthSessionStorage(),
+          pkceAsyncStorage: _StrasseAuthPkceStorage(),
+          detectSessionInUri: false,
+        ),
+      );
+      _initialized = true;
+      if (client.auth.currentUser != null) await ensureProfile();
+    } catch (error) {
+      _initializationError = error;
+      rethrow;
+    }
+  }
+
+  static Future<bool> signInWithGoogle() async {
+    if (!_initialized) {
+      throw StateError('Le service de compte Strasse n’est pas disponible.');
+    }
+    return client.auth.signInWithOAuth(
+      OAuthProvider.google,
+      redirectTo: redirectUri,
+      scopes: 'openid email profile',
+      authScreenLaunchMode: LaunchMode.externalApplication,
+      queryParams: const {
+        'access_type': 'offline',
+        'prompt': 'select_account',
+      },
+    );
+  }
+
+  static Future<void> handleAuthCallback(Uri uri) async {
+    if (uri.scheme != 'pyramid' || uri.host != 'auth-callback') return;
+    final error = uri.queryParameters['error_description'] ?? uri.queryParameters['error'];
+    if (error != null && error.isNotEmpty) {
+      throw StateError('Google a refusé la connexion : $error');
+    }
+    final code = uri.queryParameters['code'];
+    if (code == null || code.isEmpty) {
+      throw StateError('Google n’a pas renvoyé le code de connexion Strasse.');
+    }
+    await client.auth.exchangeCodeForSession(code);
+    await ensureProfile();
+  }
+
+  static Future<void> ensureProfile() async {
+    final user = client.auth.currentUser;
+    if (user == null) return;
+    final metadata = user.userMetadata ?? const <String, dynamic>{};
+    final name = '\${metadata['full_name'] ?? metadata['name'] ?? user.email?.split('@').first ?? 'Utilisateur Strasse'}';
+    final avatar = metadata['avatar_url'] ?? metadata['picture'];
+    await client.from('strasse_accounts').upsert({
+      'user_id': user.id,
+      'display_name': name,
+      'avatar_url': avatar is String && avatar.isNotEmpty ? avatar : null,
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+    }, onConflict: 'user_id');
+  }
+
+  static Future<void> signOut() async {
+    if (!_initialized) return;
+    await client.auth.signOut();
+  }
+}

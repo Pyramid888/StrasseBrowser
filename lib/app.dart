@@ -10,6 +10,7 @@ import 'core/theme.dart';
 import 'data/strasse_vault.dart';
 import 'core/utils.dart';
 import 'services/i18n.dart';
+import 'services/strasse_account.dart';
 import 'state/browser_notifier.dart';
 import 'state/providers.dart';
 import 'state/services.dart';
@@ -21,6 +22,7 @@ import 'ui/shared/home_view.dart';
 
 class LaunchArgs {
   static String? appUrl;
+  static Uri? initialUri;
 }
 
 final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
@@ -278,13 +280,22 @@ class _ReadyAppState extends ConsumerState<_ReadyApp> with WidgetsBindingObserve
   Future<void> _listenLinks() async {
     try {
       final links = AppLinks();
-      final initial = await links.getInitialLink();
+      final initial = LaunchArgs.initialUri ?? await links.getInitialLink();
+      LaunchArgs.initialUri = null;
       if (initial != null) _handleUri(initial);
       _linkSub = links.uriLinkStream.listen(_handleUri);
     } catch (_) {}
   }
 
   void _handleUri(Uri uri) {
+    if (uri.scheme == 'pyramid' && uri.host == 'auth-callback') {
+      unawaited(
+        StrasseAccountService.handleAuthCallback(uri).catchError((Object error) {
+          ref.read(toastProvider.notifier).state = 'Connexion au compte Strasse impossible : $error';
+        }),
+      );
+      return;
+    }
     final nb = ref.read(browserProvider.notifier);
     if (uri.scheme == 'http' || uri.scheme == 'https') {
       nb.openTab(url: uri.toString());
