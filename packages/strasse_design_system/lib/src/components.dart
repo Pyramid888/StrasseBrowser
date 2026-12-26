@@ -302,3 +302,192 @@ class StrasseSectionHeading extends StatelessWidget {
     );
   }
 }
+
+
+enum StrasseActionTone { primary, neutral, danger }
+
+class StrasseActionButton extends StatelessWidget {
+  final String label;
+  final VoidCallback? onPressed;
+  final IconData? icon;
+  final StrasseActionTone tone;
+  final bool compact;
+  final bool expanded;
+
+  const StrasseActionButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.tone = StrasseActionTone.primary,
+    this.compact = false,
+    this.expanded = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final tokens = theme.extension<StrasseDesignTheme>();
+    final palette = tokens?.palette;
+    final viewport = tokens?.viewport;
+    final geometry = tokens?.profile.geometry;
+    final radius = viewport?.actionButtonRadius ?? geometry?.radiusMedium ?? 12;
+    final background = switch (tone) {
+      StrasseActionTone.primary => palette?.accent ?? theme.colorScheme.primary,
+      StrasseActionTone.neutral => palette?.selection ?? theme.colorScheme.secondaryContainer,
+      StrasseActionTone.danger => palette?.danger ?? theme.colorScheme.error,
+    };
+    final foreground = tone == StrasseActionTone.neutral
+        ? (palette?.text ?? theme.colorScheme.onSurface)
+        : (palette?.onAccent ?? theme.colorScheme.onPrimary);
+    final minimumHeight = compact
+        ? (viewport?.controlHeight ?? 44) * 0.82
+        : viewport?.controlHeight ?? 44;
+
+    final button = Material(
+      color: onPressed == null
+          ? theme.colorScheme.onSurface.withOpacity(0.08)
+          : background,
+      borderRadius: BorderRadius.circular(radius),
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(radius),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: minimumHeight,
+            minWidth: compact ? minimumHeight : 0,
+          ),
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: compact ? 12 : (tokens?.profile.spacing.lg ?? 16),
+              vertical: compact ? 6 : (tokens?.profile.spacing.sm ?? 8),
+            ),
+            child: Row(
+              mainAxisSize: expanded ? MainAxisSize.max : MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, size: viewport?.toolbarIconSize ?? 18, color: foreground),
+                  SizedBox(width: tokens?.profile.spacing.sm ?? 8),
+                ],
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: foreground,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    return expanded ? SizedBox(width: double.infinity, child: button) : button;
+  }
+}
+
+class StrasseMenuItem extends StatelessWidget {
+  final String title;
+  final String? subtitle;
+  final Widget? leading;
+  final Widget? trailing;
+  final VoidCallback? onPressed;
+  final bool selected;
+  final bool destructive;
+  final EdgeInsetsGeometry? padding;
+
+  const StrasseMenuItem({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.leading,
+    this.trailing,
+    this.onPressed,
+    this.selected = false,
+    this.destructive = false,
+    this.padding,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final tokens = theme.extension<StrasseDesignTheme>();
+    final palette = tokens?.palette;
+    final viewport = tokens?.viewport;
+    final profile = tokens?.profile;
+    final radius = viewport?.menuRadius ?? profile?.geometry.radiusMedium ?? 12;
+    final textColor = destructive
+        ? (palette?.danger ?? theme.colorScheme.error)
+        : theme.colorScheme.onSurface;
+    final content = Padding(
+      padding: padding ??
+          EdgeInsets.symmetric(
+            horizontal: profile?.spacing.lg ?? 16,
+            vertical: profile?.spacing.sm ?? 8,
+          ),
+      child: Row(
+        children: [
+          if (leading != null) ...[
+            leading!,
+            SizedBox(width: profile?.spacing.md ?? 12),
+          ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: textColor,
+                    fontWeight: selected
+                        ? profile?.typography.strong
+                        : profile?.typography.medium,
+                  ),
+                ),
+                if (subtitle != null) ...[
+                  SizedBox(height: profile?.spacing.xxs ?? 2),
+                  Text(
+                    subtitle!,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: palette?.textSecondary ?? theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (trailing != null) ...[
+            SizedBox(width: profile?.spacing.sm ?? 8),
+            trailing!,
+          ],
+        ],
+      ),
+    );
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        minHeight: viewport?.menuItemHeight ?? viewport?.listRowHeight ?? 44,
+      ),
+      child: Material(
+        color: selected
+            ? (palette?.selection ?? theme.colorScheme.secondaryContainer)
+            : Colors.transparent,
+        borderRadius: BorderRadius.circular(radius),
+        child: InkWell(
+          onTap: onPressed,
+          borderRadius: BorderRadius.circular(radius),
+          child: content,
+        ),
+      ),
+    );
+  }
+}
