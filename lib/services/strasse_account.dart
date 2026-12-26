@@ -233,6 +233,84 @@ class StrasseAccountService {
     }, onConflict: 'user_id');
   }
 
+  static const String _sharedSettingsKind = 'browser-settings';
+  static const String _sharedSettingsId = 'browser-ui-v1';
+  static const Set<String> _sharedSettingsKeys = {
+    'uiTheme',
+    'themeMode',
+    'themePreset',
+    'amoled',
+    'uiLang',
+    'searchEngine',
+    'forceDark',
+    'desktopModeDefault',
+    'showBookmarksBar',
+    'textScale',
+    'mobileAddressBarBottom',
+    'desktopCompactMode',
+    'verticalTabs',
+    'restoreSession',
+    'sleepMinutes',
+  };
+
+  static Future<Map<String, dynamic>?> readSharedBrowserSettings() async {
+    final current = account;
+    if (current == null) return null;
+    final row = await client
+        .from('sync_items')
+        .select('data')
+        .eq('user_id', current.userId)
+        .eq('kind', _sharedSettingsKind)
+        .eq('id', _sharedSettingsId)
+        .maybeSingle();
+    if (row == null) return null;
+
+    final data = Map<String, dynamic>.from(row['data'] as Map);
+    if (data['schemaVersion'] != 1 || data['values'] is! Map) {
+      throw const FormatException('Les préférences du compte Strasse ont un format inconnu.');
+    }
+    final rawValues = Map<String, dynamic>.from(data['values'] as Map);
+    final values = <String, dynamic>{
+      for (final entry in rawValues.entries)
+        if (_sharedSettingsKeys.contains(entry.key)) entry.key: entry.value,
+    };
+    return {
+      'updatedAt': data['updatedAt'] is num ? (data['updatedAt'] as num).toInt() : 0,
+      'values': values,
+    };
+  }
+
+  static Future<void> writeSharedBrowserSettings(
+    Map<String, dynamic> values, {
+    required int updatedAt,
+  }) async {
+    final current = account;
+    if (current == null) return;
+    final safeValues = <String, dynamic>{
+      for (final entry in values.entries)
+        if (_sharedSettingsKeys.contains(entry.key)) entry.key: entry.value,
+    };
+    if (safeValues.isEmpty) return;
+
+    await client.from('sync_items').upsert([
+      {
+        'user_id': current.userId,
+        'kind': _sharedSettingsKind,
+        'id': _sharedSettingsId,
+        'data': {
+          'schemaVersion': 1,
+          'updatedAt': updatedAt,
+          'values': safeValues,
+        },
+        'updated_at': DateTime.fromMillisecondsSinceEpoch(
+          updatedAt,
+          isUtc: true,
+        ).toIso8601String(),
+        'deleted': false,
+      },
+    ], onConflict: 'user_id,kind,id');
+  }
+
   static Future<void> signOut() async {
     if (!_initialized) return;
     await client.auth.signOut();
