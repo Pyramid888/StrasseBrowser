@@ -207,10 +207,19 @@ class _StrasseUpdatePageState extends ConsumerState<StrasseUpdatePage> {
                     Text(info.releaseNotes!),
                   ],
                   const SizedBox(height: 16),
-                  if (!Platform.isWindows)
+                  if (!Platform.isWindows) ...[
                     const Text(
                       'Sur Android et iOS, les mises à jour restent distribuées par le canal d’installation de l’application. StrasseBrowser ne télécharge ni n’installe de mise à jour depuis cette page.',
-                    )
+                    ),
+                    if (info.updateAvailable) ...[
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        onPressed: _openUpdate,
+                        icon: const Icon(Icons.open_in_new_rounded),
+                        label: const Text('Voir la version officielle'),
+                      ),
+                    ],
+                  ]
                   else if (info.updateAvailable)
                     FilledButton.icon(
                       onPressed: _installing ? null : _openUpdate,
