@@ -19,33 +19,42 @@ class StrasseGlyph extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final tokens = theme.extension<StrasseDesignTheme>();
-    final profileId = tokens?.profile.id ?? 'strasse';
     final palette = tokens?.palette;
-    final accent = tint ?? palette?.accent ?? theme.colorScheme.primary;
+    final viewport = tokens?.viewport;
     final geometry = tokens?.profile.geometry;
+    final treatment = viewport?.iconTreatment ?? IconTreatment.softRounded;
+    final accent = tint ?? palette?.accent ?? theme.colorScheme.primary;
+    final surface = palette?.surface ?? theme.colorScheme.surface;
     final scale = tileSize / 42;
-    final radiusValue = ((tokens?.viewport.actionButtonRadius ?? geometry?.radiusMedium ?? 13) * scale)
+    final radiusValue = ((viewport?.actionButtonRadius ??
+                geometry?.radiusMedium ??
+                13) *
+            scale)
         .clamp(3.0, tileSize * 0.46)
         .toDouble();
     final radius = BorderRadius.circular(radiusValue);
 
-    final Color background = switch (profileId) {
-      'ios' => palette?.surface ?? theme.colorScheme.surface,
-      'material' => Color.lerp(
-          palette?.accent ?? theme.colorScheme.primary,
-          palette?.surface ?? theme.colorScheme.surface,
+    final background = switch (treatment) {
+      IconTreatment.outline || IconTreatment.fluent => surface,
+      IconTreatment.duotone => Color.lerp(
+          accent,
+          palette?.surface ?? surface,
           0.86,
         )!,
-      'fluent' => palette?.surfaceRaised ?? theme.colorScheme.surface,
-      'retro' => palette?.surfaceSunken ?? theme.colorScheme.surfaceContainerLow,
-      _ => accent,
+      IconTreatment.skeuomorphic =>
+        palette?.surfaceSunken ?? theme.colorScheme.surfaceContainerLow,
+      IconTreatment.roundedFilled || IconTreatment.softRounded => accent,
     };
-    final iconColor = switch (profileId) {
-      'oneui' || 'strasse' => Colors.white,
-      _ => accent,
+    final iconColor = switch (treatment) {
+      IconTreatment.outline || IconTreatment.fluent || IconTreatment.duotone =>
+        accent,
+      IconTreatment.roundedFilled ||
+      IconTreatment.softRounded ||
+      IconTreatment.skeuomorphic =>
+        palette?.onAccent ?? Colors.white,
     };
-    final gradient = switch (profileId) {
-      'oneui' => LinearGradient(
+    final gradient = switch (treatment) {
+      IconTreatment.softRounded => LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
@@ -55,7 +64,16 @@ class StrasseGlyph extends StatelessWidget {
           ],
           stops: const [0, 0.55, 1],
         ),
-      'retro' => LinearGradient(
+      IconTreatment.roundedFilled => LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Color.lerp(accent, Colors.white, 0.12)!,
+            accent,
+            Color.lerp(accent, Colors.black, 0.11)!,
+          ],
+        ),
+      IconTreatment.skeuomorphic => LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
@@ -64,27 +82,24 @@ class StrasseGlyph extends StatelessWidget {
             Color.lerp(background, Colors.black, 0.12)!,
           ],
         ),
-      'strasse' => LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color.lerp(accent, Colors.white, 0.14)!,
-            accent,
-            Color.lerp(accent, Colors.black, 0.16)!,
-          ],
-        ),
-      _ => null,
+      IconTreatment.outline || IconTreatment.duotone || IconTreatment.fluent =>
+        null,
     };
-    final borderColor = switch (profileId) {
-      'retro' => palette?.border ?? theme.colorScheme.outline,
-      'ios' => palette?.divider ?? theme.colorScheme.outlineVariant,
-      _ => Colors.white.withOpacity(profileId == 'oneui' ? 0.28 : 0.12),
+    final borderColor = switch (treatment) {
+      IconTreatment.skeuomorphic =>
+        palette?.border ?? theme.colorScheme.outline,
+      IconTreatment.outline || IconTreatment.fluent =>
+        palette?.divider ?? theme.colorScheme.outlineVariant,
+      IconTreatment.duotone => accent.withOpacity(0.26),
+      IconTreatment.roundedFilled || IconTreatment.softRounded =>
+        Colors.white.withOpacity(0.30),
     };
-    final shadowOpacity = switch (profileId) {
-      'oneui' => 0.16,
-      'strasse' => 0.14,
-      'retro' => 0.2,
-      _ => 0.045,
+    final shadowOpacity = switch (treatment) {
+      IconTreatment.softRounded => 0.16,
+      IconTreatment.skeuomorphic => 0.20,
+      IconTreatment.roundedFilled => 0.10,
+      IconTreatment.duotone || IconTreatment.outline || IconTreatment.fluent =>
+        0.035,
     };
 
     return Container(
@@ -106,7 +121,8 @@ class StrasseGlyph extends StatelessWidget {
                     ? shadowOpacity * 0.9
                     : shadowOpacity,
               ),
-              blurRadius: tileSize * (profileId == 'retro' ? 0.16 : 0.22),
+              blurRadius: tileSize *
+                  (treatment == IconTreatment.skeuomorphic ? 0.16 : 0.22),
               offset: Offset(0, tileSize * 0.055),
             ),
         ],
@@ -116,7 +132,8 @@ class StrasseGlyph extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            if (profileId == 'oneui' || profileId == 'strasse')
+            if (treatment == IconTreatment.softRounded ||
+                treatment == IconTreatment.roundedFilled)
               Positioned(
                 top: -tileSize * 0.34,
                 left: -tileSize * 0.16,
@@ -125,7 +142,9 @@ class StrasseGlyph extends StatelessWidget {
                   height: tileSize * 0.72,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Colors.white.withOpacity(0.13),
+                    color: Colors.white.withOpacity(
+                      treatment == IconTreatment.softRounded ? 0.13 : 0.08,
+                    ),
                   ),
                 ),
               ),
@@ -134,7 +153,8 @@ class StrasseGlyph extends StatelessWidget {
                 icon,
                 size: size,
                 color: iconColor,
-                shadows: profileId == 'oneui' || profileId == 'strasse'
+                shadows: treatment == IconTreatment.softRounded ||
+                        treatment == IconTreatment.roundedFilled
                     ? [
                         Shadow(
                           color: Colors.black.withOpacity(0.12),
@@ -145,7 +165,7 @@ class StrasseGlyph extends StatelessWidget {
                     : null,
               ),
             ),
-            if (profileId == 'retro')
+            if (treatment == IconTreatment.skeuomorphic)
               Positioned(
                 left: tileSize * 0.12,
                 right: tileSize * 0.12,
@@ -155,7 +175,7 @@ class StrasseGlyph extends StatelessWidget {
                   color: Colors.white.withOpacity(0.62),
                 ),
               ),
-            if (profileId == 'strasse')
+            if (treatment == IconTreatment.softRounded)
               Positioned(
                 left: tileSize * 0.18,
                 right: tileSize * 0.18,
