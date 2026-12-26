@@ -89,7 +89,10 @@ class StrasseDesignSystem {
     final type = profile.typography;
     final scheme = palette.toColorScheme(brightness);
 
-    final textTheme = Typography.material2021().black.copyWith(
+    final baseTextTheme = brightness == Brightness.dark
+        ? Typography.material2021().white
+        : Typography.material2021().black;
+    final textTheme = baseTextTheme.copyWith(
           displayLarge: TextStyle(
             fontSize: type.displaySize,
             fontWeight: type.strong,
@@ -141,7 +144,6 @@ class StrasseDesignSystem {
       titleTextStyle: textTheme.titleLarge,
     );
 
-    final radius = geometry.radiusLarge;
     final input = InputDecorationTheme(
       filled: true,
       fillColor: palette.surfaceSunken,
