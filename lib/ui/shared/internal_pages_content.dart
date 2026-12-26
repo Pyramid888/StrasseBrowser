@@ -1,0 +1,804 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart' hide Text, Actions;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
+import 'package:open_filex/open_filex.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../core/theme.dart';
+import '../../services/strasse_account.dart';
+import '../../state/providers.dart';
+import 'actions.dart';
+import 'common.dart';
+import 'feature_panels.dart';
+import 'strasse_glyph.dart';
+
+const String _storeCatalogUrl =
+    'https://raw.githubusercontent.com/Pyramid888/StrasseBrowser/main/store/catalog.json';
+const String _storeRepositoryUrl =
+    'https://github.com/Pyramid888/StrasseBrowser/tree/main/store';
+
+class StrasseUpdatePage extends ConsumerStatefulWidget {
+  const StrasseUpdatePage({super.key});
+
+  @override
+  ConsumerState<StrasseUpdatePage> createState() => _StrasseUpdatePageState();
+}
+
+class _StrasseUpdatePageState extends ConsumerState<StrasseUpdatePage> {
+  bool _installing = false;
+
+  Future<void> _openUpdate() async {
+    if (_installing) return;
+    final info = await ref.read(appUpdateProvider.future);
+    if (!mounted) return;
+
+    final installer = info.windowsInstallerUrl;
+    if (!Platform.isWindows || installer == null || installer.isEmpty) {
+      final uri = Uri.tryParse(info.releasePage);
+      if (uri == null || !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+        toast(ref, 'Impossible d’ouvrir la page des versions StrasseBrowser.');
+      }
+      return;
+    }
+
+    setState(() => _installing = true);
+    try {
+      final downloads = await getDownloadsDirectory();
+      final destination = downloads ?? await getTemporaryDirectory();
+      final filePath = destination.path +
+          Platform.pathSeparator +
+          'StrasseBrowser-Windows-Setup.exe';
+      final file = File(filePath);
+      await Dio().download(
+        installer,
+        file.path,
+        options: Options(
+          followRedirects: true,
+          receiveTimeout: const Duration(minutes: 3),
+          sendTimeout: const Duration(seconds: 30),
+        ),
+      );
+      if (!await file.exists() || await file.length() < 1024 * 1024) {
+        throw const FormatException('Le programme d’installation téléchargé est incomplet.');
+      }
+      final result = await OpenFilex.open(file.path);
+      if (result.type != ResultType.done) {
+        throw Exception(result.message.isEmpty
+            ? 'Windows n’a pas pu ouvrir le programme d’installation.'
+            : result.message);
+      }
+      if (mounted) {
+        toast(ref, 'Programme d’installation ouvert. Suivez les étapes affichées par Windows.');
+      }
+    } catch (error) {
+      if (mounted) toast(ref, 'Mise à jour impossible : $error');
+    } finally {
+      if (mounted) setState(() => _installing = false);
+    }
+  }
+
+  Future<void> _checkAgain() async {
+    ref.invalidate(appUpdateProvider);
+    try {
+      await ref.read(appUpdateProvider.future);
+    } catch (error) {
+      if (mounted) toast(ref, 'Vérification impossible : $error');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final update = ref.watch(appUpdateProvider);
+    final colors = Theme.of(context).colorScheme;
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        Row(
+          children: [
+            const StrasseGlyph(
+              icon: Icons.system_update_alt_rounded,
+              tint: Color(0xFF2C9B89),
+              tileSize: 50,
+              size: 25,
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('StrasseBrowser Update',
+                      style: Theme.of(context).textTheme.titleLarge),
+                  Text(
+                    Platform.isWindows
+                        ? 'Vérification des versions publiées sur GitHub'
+                        : 'Informations de version',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 18),
+        update.when(
+          loading: () => const Card(
+            child: Padding(
+              padding: EdgeInsets.all(22),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2.4),
+                  ),
+                  SizedBox(width: 14),
+                  Expanded(child: Text('Vérification de la version…')),
+                ],
+              ),
+            ),
+          ),
+          error: (error, _) => Card(
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.cloud_off_rounded, size: 28),
+                  const SizedBox(height: 10),
+                  const Text('Vérification indisponible'),
+                  const SizedBox(height: 6),
+                  Text('$error', style: Theme.of(context).textTheme.bodySmall),
+                  const SizedBox(height: 14),
+                  OutlinedButton.icon(
+                    onPressed: _checkAgain,
+                    icon: const Icon(Icons.refresh_rounded),
+                    label: const Text('Réessayer'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          data: (info) => Card(
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        info.updateAvailable
+                            ? Icons.new_releases_rounded
+                            : Icons.verified_rounded,
+                        color: info.updateAvailable
+                            ? colors.primary
+                            : colors.secondary,
+                        size: 28,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          info.updateAvailable
+                              ? 'Une nouvelle version est disponible'
+                              : 'Votre version est à jour',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  _VersionRow(label: 'Installée', value: info.currentVersion),
+                  const SizedBox(height: 6),
+                  _VersionRow(label: 'GitHub', value: info.latestVersion),
+                  if (info.updateAvailable && info.releaseNotes != null &&
+                      info.releaseNotes!.trim().isNotEmpty) ...[
+                    const SizedBox(height: 14),
+                    const Text('Notes de version',
+                        style: TextStyle(fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 6),
+                    Text(info.releaseNotes!),
+                  ],
+                  const SizedBox(height: 16),
+                  if (!Platform.isWindows)
+                    const Text(
+                      'Sur Android et iOS, les mises à jour restent distribuées par le canal d’installation de l’application. StrasseBrowser ne télécharge ni n’installe de mise à jour depuis cette page.',
+                    )
+                  else if (info.updateAvailable)
+                    FilledButton.icon(
+                      onPressed: _installing ? null : _openUpdate,
+                      icon: _installing
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.download_rounded),
+                      label: Text(_installing
+                          ? 'Téléchargement…'
+                          : 'Télécharger et ouvrir l’installation'),
+                    )
+                  else
+                    OutlinedButton.icon(
+                      onPressed: _checkAgain,
+                      icon: const Icon(Icons.refresh_rounded),
+                      label: const Text('Rechercher une mise à jour'),
+                    ),
+                  if (info.updateAvailable && Platform.isWindows)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: Text(
+                        info.windowsInstallerUrl == null
+                            ? 'Aucun programme d’installation Windows n’est encore attaché à la dernière version GitHub. La page des versions sera ouverte.'
+                            : 'Le programme d’installation sera téléchargé depuis la version GitHub officielle et ouvert avec Windows.',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _VersionRow extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _VersionRow({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) => Row(
+        children: [
+          SizedBox(
+            width: 92,
+            child: Text(label, style: Theme.of(context).textTheme.bodySmall),
+          ),
+          Expanded(
+            child: SelectableText(
+              value,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      );
+}
+
+class StrasseThemesPage extends ConsumerWidget {
+  const StrasseThemesPage({super.key});
+
+  static const _themes = <_ThemeOption>[
+    _ThemeOption('strasse', 'Strasse',
+        'Identité Strasse : bleu pétrole, vert doux, surfaces claires et hiérarchie sobre.',
+        Color(0xFF278F91), Icons.route_rounded),
+    _ThemeOption('ios', 'iOS / macOS',
+        'Surfaces lumineuses, bleu système, commandes discrètes et transitions épurées.',
+        Color(0xFF0A84FF), Icons.phone_iphone_rounded),
+    _ThemeOption('material', 'Material You',
+        'Couleurs tonales, composants expressifs et surfaces adaptatives.',
+        Color(0xFF6750A4), Icons.auto_awesome_rounded),
+    _ThemeOption('oneui', 'One UI',
+        'Espaces généreux, grands titres, cartes douces et commandes accessibles.',
+        Color(0xFF3977D5), Icons.grid_view_rounded),
+    _ThemeOption('fluent', 'Fluent',
+        'Structure précise, panneaux légers, accent bleu et profondeur subtile.',
+        Color(0xFF0078D4), Icons.window_rounded),
+    _ThemeOption('retro', 'Rétro',
+        'Chrome brillant, reliefs légers et détails inspirés des navigateurs classiques.',
+        Color(0xFF2878B8), Icons.history_toggle_off_rounded),
+  ];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(settingsProvider);
+    final current = settings.str('uiTheme', 'strasse');
+    final notifier = ref.read(settingsProvider.notifier);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return ListView(
+      padding: const EdgeInsets.all(18),
+      children: [
+        Text('Choisissez l’identité visuelle de StrasseBrowser',
+            style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 6),
+        Text(
+          'Le thème sélectionné s’applique à l’interface du navigateur sur ordinateur, tablette et mobile. Les pages Web conservent leur propre apparence.',
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+        const SizedBox(height: 18),
+        for (final theme in _themes)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Card(
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () => notifier.put('uiTheme', theme.id),
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 58,
+                        height: 58,
+                        decoration: BoxDecoration(
+                          color: theme.accent.withOpacity(dark ? 0.22 : 0.13),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: theme.accent.withOpacity(0.35)),
+                        ),
+                        child: Icon(theme.icon, size: 27, color: theme.accent),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(theme.name,
+                                style: const TextStyle(fontWeight: FontWeight.w700)),
+                            const SizedBox(height: 3),
+                            Text(theme.description,
+                                style: Theme.of(context).textTheme.bodySmall),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      if (current == theme.id)
+                        Icon(Icons.check_circle_rounded,
+                            color: Theme.of(context).colorScheme.primary)
+                      else
+                        const Icon(Icons.radio_button_unchecked_rounded),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _ThemeOption {
+  final String id;
+  final String name;
+  final String description;
+  final Color accent;
+  final IconData icon;
+
+  const _ThemeOption(
+      this.id, this.name, this.description, this.accent, this.icon);
+}
+
+class StrasseAccountPage extends StatelessWidget {
+  const StrasseAccountPage({super.key});
+
+  @override
+  Widget build(BuildContext context) => const SyncPanel();
+}
+
+class StrasseAboutPage extends StatefulWidget {
+  const StrasseAboutPage({super.key});
+
+  @override
+  State<StrasseAboutPage> createState() => _StrasseAboutPageState();
+}
+
+class _StrasseAboutPageState extends State<StrasseAboutPage> {
+  late final Future<PackageInfo> _package = PackageInfo.fromPlatform();
+  late final Future<bool> _internet = _checkInternet();
+
+  Future<bool> _checkInternet() async {
+    try {
+      final result = await InternetAddress.lookup('github.com')
+          .timeout(const Duration(seconds: 4));
+      return result.any((address) => address.rawAddress.isNotEmpty);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final services = AppServices.instance;
+    final account = StrasseAccountService.account;
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        Center(
+          child: const StrasseGlyph(
+            icon: Icons.route_rounded,
+            tint: Color(0xFF2B9693),
+            tileSize: 76,
+            size: 38,
+          ),
+        ),
+        const SizedBox(height: 14),
+        Center(
+          child: Text('StrasseBrowser',
+              style: Theme.of(context).textTheme.headlineSmall),
+        ),
+        Center(
+          child: Text('A browser built around the Strasse ecosystem',
+              style: Theme.of(context).textTheme.bodySmall),
+        ),
+        const SizedBox(height: 24),
+        Card(
+          child: Column(
+            children: [
+              FutureBuilder<PackageInfo>(
+                future: _package,
+                builder: (_, snapshot) => ListTile(
+                  leading: const Icon(Icons.info_outline_rounded),
+                  title: const Text('Version'),
+                  subtitle: Text(snapshot.hasData
+                      ? '${snapshot.data!.version}+${snapshot.data!.buildNumber}'
+                      : 'Lecture…'),
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.memory_rounded),
+                title: const Text('Moteur du navigateur'),
+                subtitle: Text(services.engine.name),
+              ),
+              ListTile(
+                leading: const Icon(Icons.account_tree_outlined),
+                title: const Text('Profil local'),
+                subtitle: Text(services.profileId),
+              ),
+              FutureBuilder<bool>(
+                future: _internet,
+                builder: (_, snapshot) => ListTile(
+                  leading: Icon(
+                    snapshot.data == true
+                        ? Icons.cloud_done_outlined
+                        : Icons.cloud_off_outlined,
+                  ),
+                  title: const Text('Connexion Internet'),
+                  subtitle: Text(snapshot.hasData
+                      ? (snapshot.data! ? 'Connexion détectée' : 'Connexion indisponible')
+                      : 'Vérification…'),
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.account_circle_outlined),
+                title: const Text('Compte Strasse'),
+                subtitle: Text(account == null
+                    ? 'Non connecté'
+                    : '${account.displayName} · ${account.email}'),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        ListTile(
+          leading: const Icon(Icons.code_rounded),
+          title: const Text('Code source'),
+          subtitle: const Text('Pyramid888 / StrasseBrowser'),
+          onTap: () => launchUrl(
+            Uri.parse('https://github.com/Pyramid888/StrasseBrowser'),
+            mode: LaunchMode.externalApplication,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class StrasseStoreAddon {
+  final String id;
+  final String name;
+  final String version;
+  final String description;
+  final String author;
+  final List<String> platforms;
+  final Map<String, String> packages;
+
+  const StrasseStoreAddon({
+    required this.id,
+    required this.name,
+    required this.version,
+    required this.description,
+    required this.author,
+    required this.platforms,
+    required this.packages,
+  });
+
+  factory StrasseStoreAddon.fromJson(Map<String, dynamic> json) {
+    final rawPackages = json['packages'] as Map? ?? const {};
+    return StrasseStoreAddon(
+      id: json['id'] as String,
+      name: json['name'] as String,
+      version: json['version'] as String,
+      description: json['description'] as String? ?? '',
+      author: json['author'] as String? ?? 'Community',
+      platforms: (json['platforms'] as List? ?? const [])
+          .whereType<String>()
+          .map((value) => value.toLowerCase())
+          .toList(),
+      packages: {
+        for (final entry in rawPackages.entries)
+          if (entry.key is String && entry.value is String)
+            entry.key as String: entry.value as String,
+      },
+    );
+  }
+
+  String get currentPlatform => Platform.isWindows
+      ? 'windows'
+      : Platform.isIOS
+          ? 'ios'
+          : Platform.isAndroid
+              ? 'android'
+              : Platform.operatingSystem;
+
+  String? get packageForCurrentPlatform => packages[currentPlatform];
+
+  bool get availableHere =>
+      platforms.contains(currentPlatform) && packageForCurrentPlatform != null;
+}
+
+final _strasseStoreCatalogProvider =
+    FutureProvider<List<StrasseStoreAddon>>((ref) async {
+  final response = await http
+      .get(Uri.parse(_storeCatalogUrl), headers: const {'Accept': 'application/json'})
+      .timeout(const Duration(seconds: 12));
+  if (response.statusCode != HttpStatus.ok) {
+    throw HttpException('Catalogue StrasseStore indisponible (HTTP ${response.statusCode}).');
+  }
+  final decoded = jsonDecode(response.body);
+  if (decoded is! Map<String, dynamic> ||
+      decoded['schemaVersion'] != 1 ||
+      decoded['addons'] is! List) {
+    throw const FormatException('Format du catalogue StrasseStore invalide.');
+  }
+  return (decoded['addons'] as List)
+      .whereType<Map<String, dynamic>>()
+      .map(StrasseStoreAddon.fromJson)
+      .toList();
+});
+
+class StrasseStorePage extends ConsumerWidget {
+  const StrasseStorePage({super.key});
+
+  String _platformName() => Platform.isWindows
+      ? 'Windows'
+      : Platform.isIOS
+          ? 'iOS'
+          : Platform.isAndroid
+              ? 'Android'
+              : Platform.operatingSystem;
+
+  Future<void> _install(
+      BuildContext context, WidgetRef ref, StrasseStoreAddon addon) async {
+    final package = addon.packageForCurrentPlatform;
+    if (package == null) {
+      toast(ref, 'Ce module ne fournit pas encore de paquet pour ${_platformName()}.');
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Installer ${addon.name} ?'),
+        content: Text(
+          'Version ${addon.version} · ${addon.author}\n\n'
+          '${addon.description}\n\n'
+          'Les modules peuvent accéder aux sites indiqués dans leurs autorisations. '
+          'Installez uniquement les modules auxquels vous faites confiance.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Annuler'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Installer'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    try {
+      await ref.read(engineProvider).extensions.installFromUrl(package);
+      ref.invalidate(extensionsProvider);
+      final settings = ref.read(settingsProvider);
+      final installed = settings.list('strasseStoreInstalled', const <String>[]);
+      if (!installed.contains(addon.id)) {
+        ref.read(settingsProvider.notifier).put(
+            'strasseStoreInstalled', [...installed, addon.id]);
+      }
+      toast(ref, '${addon.name} installé.');
+    } catch (error) {
+      toast(ref, 'Installation impossible : $error');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final catalog = ref.watch(_strasseStoreCatalogProvider);
+    final installed = ref.watch(extensionsProvider).valueOrNull ??
+        const <ExtensionInfo>[];
+    return ListView(
+      padding: const EdgeInsets.all(18),
+      children: [
+        Row(
+          children: [
+            const StrasseGlyph(
+              icon: Icons.extension_rounded,
+              tint: Color(0xFF3B8BCA),
+              tileSize: 50,
+              size: 25,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('StrasseStore',
+                      style: Theme.of(context).textTheme.titleLarge),
+                  Text('Modules compatibles avec les plateformes Strasse',
+                      style: Theme.of(context).textTheme.bodySmall),
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: 'Actualiser le catalogue',
+              onPressed: () => ref.invalidate(_strasseStoreCatalogProvider),
+              icon: const Icon(Icons.refresh_rounded),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Un catalogue commun, des paquets adaptés à chaque plateforme.',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  'Chaque fiche indique explicitement les plateformes prises en charge. '
+                  'Un module n’est proposé à l’installation que lorsqu’un paquet pour cet appareil est publié.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: () => pickAndInstallExtension(context, ref),
+                      icon: const Icon(Icons.file_open_rounded),
+                      label: const Text('Installer un fichier'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => installExtensionFromUrlDialog(context, ref),
+                      icon: const Icon(Icons.link_rounded),
+                      label: const Text('Installer depuis une URL'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text('Modules installés',
+            style: Theme.of(context).textTheme.titleMedium),
+        if (installed.isEmpty)
+          const ListTile(
+            leading: Icon(Icons.extension_off_outlined),
+            title: Text('Aucun module installé'),
+          )
+        else
+          for (final item in installed)
+            Card(
+              child: ListTile(
+                leading: item.icon == null
+                    ? const Icon(Icons.extension_rounded)
+                    : Image.memory(item.icon!, width: 30, height: 30),
+                title: Text(item.name),
+                subtitle: Text('Version ${item.version}'),
+                trailing: Switch(
+                  value: item.enabled,
+                  onChanged: (value) async {
+                    await ref.read(engineProvider).extensions.setEnabled(item.id, value);
+                    ref.invalidate(extensionsProvider);
+                  },
+                ),
+              ),
+            ),
+        const SizedBox(height: 16),
+        Text('Catalogue public',
+            style: Theme.of(context).textTheme.titleMedium),
+        catalog.when(
+          loading: () => const Padding(
+            padding: EdgeInsets.all(20),
+            child: Center(child: CircularProgressIndicator()),
+          ),
+          error: (error, _) => Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.cloud_off_rounded),
+                  const SizedBox(height: 8),
+                  const Text('Le catalogue n’est pas encore accessible.'),
+                  Text('$error',
+                      style: Theme.of(context).textTheme.bodySmall),
+                  TextButton(
+                    onPressed: () => launchUrl(Uri.parse(_storeRepositoryUrl),
+                        mode: LaunchMode.externalApplication),
+                    child: const Text('Consulter le dépôt du catalogue'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          data: (addons) => addons.isEmpty
+              ? Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Column(
+                      children: [
+                        const Icon(Icons.storefront_outlined, size: 34),
+                        const SizedBox(height: 10),
+                        const Text('Le catalogue est prêt à recevoir ses premiers modules.'),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Aucun module public n’a encore été validé. Les paquets devront être publiés avec leurs plateformes, leurs autorisations et leurs empreintes.',
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                        TextButton.icon(
+                          onPressed: () => launchUrl(Uri.parse(_storeRepositoryUrl),
+                              mode: LaunchMode.externalApplication),
+                          icon: const Icon(Icons.open_in_new_rounded),
+                          label: const Text('Dépôt du catalogue'),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : Column(
+                  children: [
+                    for (final addon in addons)
+                      Card(
+                        child: ListTile(
+                          leading: const Icon(Icons.extension_rounded),
+                          title: Text(addon.name),
+                          subtitle: Text(
+                            'v${addon.version} · ${addon.author}\n${addon.description}',
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          isThreeLine: true,
+                          trailing: addon.availableHere
+                              ? FilledButton(
+                                  onPressed: () => _install(context, ref, addon),
+                                  child: const Text('Installer'),
+                                )
+                              : const Tooltip(
+                                  message: 'Aucun paquet disponible pour cette plateforme',
+                                  child: Icon(Icons.devices_other_rounded),
+                                ),
+                        ),
+                      ),
+                  ],
+                ),
+        ),
+      ],
+    );
+  }
+}
