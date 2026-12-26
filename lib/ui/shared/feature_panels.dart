@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart' hide Text;
@@ -7,12 +8,14 @@ import '../../core/utils.dart';
 import '../../data/extra_repositories.dart';
 import '../../data/models.dart';
 import '../../services/i18n.dart';
-import '../../services/google_account.dart';
+import '../../services/strasse_account.dart';
 import '../../services/sync.dart';
 import '../../state/browser_notifier.dart';
 import '../../state/providers.dart';
 import '../../state/services.dart';
 import 'common.dart';
+import 'vault_access.dart';
+import 'strasse_glyph.dart';
 
 Future<SyncService?> buildSync(WidgetRef ref) async {
   final s = ref.read(settingsProvider);
@@ -542,9 +545,10 @@ class _SyncPanelState extends ConsumerState<SyncPanel> {
   final TextEditingController _pass = TextEditingController();
   bool _busy = false;
   String _status = '';
-  GoogleAccountSession? _googleSession;
-  bool _googleBusy = false;
-  String _googleStatus = '';
+  StrasseAccountInfo? _strasseAccount;
+  StreamSubscription<void>? _accountSubscription;
+  bool _accountBusy = false;
+  String _accountStatus = '';
 
   @override
   void initState() {
@@ -556,65 +560,94 @@ class _SyncPanelState extends ConsumerState<SyncPanel> {
     SyncService.savedPassphrase(ref.read(servicesProvider).profileId).then((value) {
       if (mounted && _pass.text.isEmpty && value != null) _pass.text = value;
     });
-    GoogleAccountService.restore().then((session) {
-      if (mounted && session != null) setState(() => _googleSession = session);
-    }).catchError((Object error) {
-      if (mounted) setState(() => _googleStatus = error.toString());
-    });
-  }
-
-  Future<void> _connectGoogle() async {
-    if (_googleBusy) return;
-    setState(() {
-      _googleBusy = true;
-      _googleStatus = '';
-    });
-    try {
-      final profile = ref.read(servicesProvider).profileId;
-      if (_pass.text.trim().isNotEmpty) {
-        await SyncService.savePassphrase(profile, _pass.text.trim());
-      }
-      final saved = await SyncService.savedPassphrase(profile);
-      if (saved == null || saved.isEmpty) {
-        throw Exception(tr('Saisissez une phrase secrète de synchronisation commune à vos appareils.'));
-      }
-      final session = await GoogleAccountService.signIn();
-      if (!mounted) return;
-      setState(() => _googleSession = session);
-      ref.read(settingsProvider.notifier).put('googleAccountEmail', session.email);
-      final sync = await SyncService.obtainGoogle(
-        accessToken: session.accessToken,
-        device: _device.text.trim().isEmpty ? SyncService.defaultDeviceName() : _device.text.trim(),
-        profile: profile,
-      );
-      if (sync == null) throw Exception(tr('La synchronisation Google ne peut pas être initialisée.'));
-      await sync.heartbeat();
-      final state = ref.read(browserProvider);
-      final received = await sync.syncAll(
-        bookmarks: ref.read(bookmarkRepoProvider),
-        passwords: ref.read(passwordRepoProvider),
-        notes: ref.read(noteRepoProvider),
-        openTabs: [for (final tab in state.tabs.where((tab) => !tab.isSecret && !tab.showHome)) {'url': tab.url, 'title': tab.title}],
-        onRemoteTabs: (tabs) async => ref.read(remoteTabsProvider.notifier).state = tabs,
-      );
-      ref.invalidate(allBookmarksProvider);
-      ref.invalidate(bookmarksProvider);
-      ref.invalidate(passwordsProvider);
-      ref.invalidate(notesProvider);
-      if (mounted) setState(() => _googleStatus = '${tr('Synchronisé avec Google Drive')} · $received ${tr('élément(s) reçu(s)')}');
-    } catch (error) {
-      if (mounted) setState(() => _googleStatus = error.toString());
-    } finally {
-      if (mounted) setState(() => _googleBusy = false);
+    if (StrasseAccountService.isInitialized) {
+      _strasseAccount = StrasseAccountService.account;
+      _accountSubscription = StrasseAccountService.changes.listen((_) async {
+        try {
+          await StrasseAccountService.ensureProfile();
+        } catch (error) {
+          if (mounted) setState(() => _accountStatus = error.toString());
+        }
+        if (mounted) setState(() => _strasseAccount = StrasseAccountService.account);
+      });
+      StrasseAccountService.ensureProfile().then((_) {
+        if (mounted) setState(() => _strasseAccount = StrasseAccountService.account);
+      }).catchError((Object error) {
+        if (mounted) setState(() => _accountStatus = error.toString());
+      });
+    } else {
+      _accountStatus = 'Compte Strasse indisponible : ${StrasseAccountService.initializationError ?? 'initialisation impossible'}';
     }
   }
 
-  Future<void> _signOutGoogle() async {
-    await GoogleAccountService.signOut();
+  Future<void> _connectStrasse() async {
+    if (_accountBusy) return;
+    setState(() {
+      _accountBusy = true;
+      _accountStatus = '';
+    });
+    try {
+      if (!StrasseAccountService.isInitialized) {
+        throw StateError('Le service de compte Strasse n’est pas initialisé.');
+      }
+      if (_strasseAccount == null) {
+        final launched = await StrasseAccountService.signInWithGoogle();
+        if (!launched) throw Exception('Impossible d’ouvrir la page de connexion Google.');
+        if (mounted) {
+          setState(() => _accountStatus = 'Terminez la connexion dans le navigateur. StrasseBrowser reprendra automatiquement.');
+        }
+        return;
+      }
+      await _syncStrasse();
+    } catch (error) {
+      if (mounted) setState(() => _accountStatus = error.toString());
+    } finally {
+      if (mounted) setState(() => _accountBusy = false);
+    }
+  }
+
+  Future<void> _syncStrasse() async {
+    final profile = ref.read(servicesProvider).profileId;
+    if (_pass.text.trim().isNotEmpty) {
+      await SyncService.savePassphrase(profile, _pass.text.trim());
+    }
+    final saved = await SyncService.savedPassphrase(profile);
+    if (saved == null || saved.isEmpty) {
+      throw Exception('Saisissez une phrase de chiffrement et utilisez-la sur chaque appareil Strasse.');
+    }
+    if (!ref.read(servicesProvider).vaultUnlocked) {
+      final allowed = await ensureVaultAccess(context, ref);
+      if (!allowed) return;
+    }
+    final sync = await SyncService.obtainStrasse(
+      device: _device.text.trim().isEmpty ? SyncService.defaultDeviceName() : _device.text.trim(),
+      profile: profile,
+    );
+    if (sync == null) throw Exception('La synchronisation du compte Strasse ne peut pas être initialisée.');
+    await sync.heartbeat();
+    final state = ref.read(browserProvider);
+    final received = await sync.syncAll(
+      bookmarks: ref.read(bookmarkRepoProvider),
+      passwords: ref.read(passwordRepoProvider),
+      notes: ref.read(noteRepoProvider),
+      openTabs: [for (final tab in state.tabs.where((tab) => !tab.isSecret && !tab.showHome)) {'url': tab.url, 'title': tab.title}],
+      onRemoteTabs: (tabs) async => ref.read(remoteTabsProvider.notifier).state = tabs,
+    );
+    ref.invalidate(allBookmarksProvider);
+    ref.invalidate(bookmarksProvider);
+    ref.invalidate(passwordsProvider);
+    ref.invalidate(notesProvider);
+    if (mounted) {
+      setState(() => _accountStatus = 'Compte Strasse synchronisé · $received élément(s) reçu(s).');
+    }
+  }
+
+  Future<void> _signOutStrasse() async {
+    await StrasseAccountService.signOut();
     if (mounted) {
       setState(() {
-        _googleSession = null;
-        _googleStatus = tr('Compte Google déconnecté.');
+        _strasseAccount = null;
+        _accountStatus = 'Compte Strasse déconnecté.';
       });
     }
   }
@@ -659,59 +692,80 @@ class _SyncPanelState extends ConsumerState<SyncPanel> {
   }
 
   @override
+  void dispose() {
+    _accountSubscription?.cancel();
+    _url.dispose();
+    _token.dispose();
+    _device.dispose();
+    _pass.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final remote = ref.watch(remoteTabsProvider);
-    final settings = ref.watch(settingsProvider);
     return ListView(padding: const EdgeInsets.all(16), children: [
       Card(
         clipBehavior: Clip.antiAlias,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(18),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              const Icon(Icons.cloud_sync_rounded, size: 26),
-              const SizedBox(width: 10),
-              Expanded(child: Text('Google Drive', style: Theme.of(context).textTheme.titleMedium)),
-              if (_googleSession != null)
+              const StrasseGlyph(icon: Icons.account_circle_rounded, tint: Color(0xFF278CB8), tileSize: 46, size: 25),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Compte Strasse', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                  Text(
+                    _strasseAccount == null ? 'Aucun compte connecté' : _strasseAccount!.displayName,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ]),
+              ),
+              if (_strasseAccount != null)
                 IconButton(
-                  tooltip: tr('Déconnecter Google'),
-                  onPressed: _googleBusy ? null : _signOutGoogle,
+                  tooltip: 'Déconnecter le compte Strasse',
+                  onPressed: _accountBusy ? null : _signOutStrasse,
                   icon: const Icon(Icons.logout_rounded),
                 ),
             ]),
-            const SizedBox(height: 4),
+            const SizedBox(height: 10),
             Text(
-              _googleSession?.email ?? settings.str('googleAccountEmail', tr('Aucun compte connecté')),
-              style: Theme.of(context).textTheme.bodyMedium,
+              _strasseAccount == null
+                  ? 'Créez votre compte Strasse avec Google. Ce compte, et non votre compte Google, devient votre identité commune pour les applications Strasse et vos appareils.'
+                  : 'Connecté avec ${_strasseAccount!.email}. Votre identifiant Strasse reste le même dans les applications compatibles.',
             ),
-            const SizedBox(height: 8),
-            const Text(
-              'Le coffre est conservé dans le dossier privé de l’application Google Drive. Les données sont chiffrées avant envoi.',
-            ),
-            const SizedBox(height: 12),
+            if (_strasseAccount != null) ...[
+              const SizedBox(height: 6),
+              SelectableText(
+                'ID Strasse : ${_strasseAccount!.userId}',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+              ),
+            ],
+            const SizedBox(height: 14),
             TextField(
               controller: _pass,
               obscureText: true,
-              decoration: InputDecoration(
-                labelText: tr('Phrase secrète commune à vos appareils'),
-                helperText: tr('Utilisez exactement la même phrase sur chaque appareil.'),
+              decoration: const InputDecoration(
+                labelText: 'Phrase de chiffrement de synchronisation',
+                helperText: 'Utilisez exactement la même phrase sur tous vos appareils. Elle chiffre les données avant leur envoi.',
               ),
             ),
             const SizedBox(height: 12),
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
-                onPressed: _googleBusy ? null : _connectGoogle,
-                icon: _googleBusy
+                onPressed: _accountBusy ? null : _connectStrasse,
+                icon: _accountBusy
                     ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.login_rounded),
-                label: Text(_googleSession == null ? tr('Connecter Google et synchroniser') : tr('Synchroniser avec Google Drive')),
+                    : Icon(_strasseAccount == null ? Icons.login_rounded : Icons.sync_rounded),
+                label: Text(_strasseAccount == null ? 'Créer un compte Strasse / Se connecter avec Google' : 'Synchroniser avec le compte Strasse'),
               ),
             ),
-            if (_googleStatus.isNotEmpty)
+            if (_accountStatus.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 10),
-                child: Text(_googleStatus, style: Theme.of(context).textTheme.bodySmall),
+                child: Text(_accountStatus, style: Theme.of(context).textTheme.bodySmall),
               ),
           ]),
         ),
