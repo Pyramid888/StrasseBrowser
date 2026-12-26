@@ -30,6 +30,7 @@ class StrasseInternalPagesPage extends ConsumerWidget {
   const StrasseInternalPagesPage({super.key});
 
   static const _pages = <(String, String, String, IconData)>[
+    ('settings', 'Paramètres', 'Revenir aux catégories et aux réglages du navigateur.', Icons.settings_outlined),
     ('newtab', 'Nouvel onglet', 'Ouvrir une nouvelle page de démarrage.', Icons.add_box_outlined),
     ('home', 'Accueil Strasse', 'Revenir à la page d’accueil du navigateur.', Icons.home_outlined),
     ('update', 'Mise à jour', 'Consulter les versions et les notes de version.', Icons.system_update_alt_rounded),
@@ -901,6 +902,14 @@ class StrasseStorePage extends ConsumerWidget {
                       onPressed: () => installExtensionFromUrlDialog(context, ref),
                       icon: const Icon(Icons.link_rounded),
                       label: const Text('Installer depuis une URL'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => launchUrl(
+                        Uri.parse('https://github.com/Pyramid888/StrasseBrowser/issues/new?template=store_submission.yml'),
+                        mode: LaunchMode.externalApplication,
+                      ),
+                      icon: const Icon(Icons.publish_outlined),
+                      label: const Text('Proposer un module'),
                     ),
                   ],
                 ),
