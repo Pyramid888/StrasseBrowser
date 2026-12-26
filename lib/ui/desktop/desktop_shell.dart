@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:window_manager/window_manager.dart';
 import '../../core/theme.dart';
+import '../../core/internal_routes.dart';
 import '../../core/utils.dart';
 import '../../data/models.dart';
 import '../../services/i18n.dart';
@@ -16,6 +17,7 @@ import '../shared/vault_access.dart';
 import '../shared/banners.dart';
 import '../shared/common.dart';
 import '../shared/home_view.dart';
+import '../shared/internal_page.dart';
 import '../shared/panels.dart';
 import '../shared/settings_view.dart';
 import '../shared/shortcuts.dart';
@@ -279,6 +281,13 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
   Widget _tabContent(TabState tab, bool overlay) {
     if (tab.showHome) {
       return HomeView(desktop: true, key: ValueKey('home-${tab.id}'));
+    }
+    if (isStrasseInternalUrl(tab.url)) {
+      return StrasseInternalPage(
+        page: strasseInternalPage(tab.url)!,
+        desktop: true,
+        key: ValueKey('strasse-page-${tab.id}-${tab.url}'),
+      );
     }
     if (tab.sleeping) {
       return Center(
