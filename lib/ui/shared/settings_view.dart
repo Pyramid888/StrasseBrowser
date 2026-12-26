@@ -612,7 +612,11 @@ class _StrasseVaultSettingsPanelState extends ConsumerState<_StrasseVaultSetting
       await StrasseVault.changePassphrase(current, next);
       if (mounted) {
         toast(ref, 'Phrase secrète modifiée. Un nouveau code de récupération a été généré.');
-        await saveStrasseVaultRecoveryFile(context);
+        try {
+          await saveStrasseVaultRecoveryFile(context);
+        } catch (error) {
+          if (mounted) toast(ref, 'Phrase modifiée, mais le fichier de récupération n’a pas pu être enregistré : $error');
+        }
       }
     } catch (error) {
       if (mounted) toast(ref, 'Impossible de modifier la phrase secrète : $error');
@@ -632,7 +636,13 @@ class _StrasseVaultSettingsPanelState extends ConsumerState<_StrasseVaultSetting
     setState(() => _busy = true);
     try {
       await StrasseVault.changePassphrase(current, current);
-      if (mounted) await saveStrasseVaultRecoveryFile(context);
+      if (mounted) {
+        try {
+          await saveStrasseVaultRecoveryFile(context);
+        } catch (error) {
+          if (mounted) toast(ref, 'Code créé, mais le fichier n’a pas pu être enregistré : $error');
+        }
+      }
     } catch (error) {
       if (mounted) toast(ref, 'Impossible de générer le code de récupération : $error');
     } finally {
