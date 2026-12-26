@@ -1,6 +1,7 @@
 import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart' hide Text, Actions;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:strasse_design_system/strasse_design_system.dart';
 import 'package:http/http.dart' as http;
 import '../../core/constants.dart';
 import '../../core/theme.dart';
@@ -303,9 +304,17 @@ class _MobileHome extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final colors = Theme.of(context).colorScheme;
-    final background = colors.surfaceContainerLow;
-    final surface = colors.surface;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final design = theme.extension<StrasseDesignTheme>();
+    final viewport = design?.viewport;
+    final palette = design?.palette;
+    final profile = design?.profile;
+    final background = palette?.canvas ?? colors.surfaceContainerLow;
+    final surface = palette?.surface ?? colors.surface;
+    final searchRadius = viewport?.searchFieldRadius ?? 22;
+    final searchHeight = viewport?.searchFieldHeight ?? 56;
+    final spacing = profile?.spacing;
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -355,7 +364,7 @@ class _MobileHome extends ConsumerWidget {
             ),
           ),
           ListView(
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
+            padding: EdgeInsets.fromLTRB(viewport?.contentInset ?? 20, spacing?.md ?? 10, viewport?.contentInset ?? 20, spacing?.xxl ?? 28),
             children: [
               Row(
                 children: [
@@ -373,10 +382,10 @@ class _MobileHome extends ConsumerWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 32),
+              SizedBox(height: spacing?.section ?? 32),
               Material(
-                color: colors.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(22),
+                color: palette?.surfaceSunken ?? colors.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(searchRadius),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(22),
                   onTap: onSearch,
@@ -408,14 +417,14 @@ class _MobileHome extends ConsumerWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 28),
+              SizedBox(height: spacing?.lg ?? 28),
               const QuickAccessGrid(mobileStyle: true),
               const SizedBox(height: 28),
               ClipRRect(
-                borderRadius: BorderRadius.circular(22),
+                borderRadius: BorderRadius.circular(viewport?.cardRadius ?? 22),
                 child: const PrivacyStatsCard(glass: false),
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: spacing?.md ?? 16),
               const NewsCard(),
             ],
           ),
