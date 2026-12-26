@@ -634,6 +634,8 @@ class StrasseStorePage extends ConsumerWidget {
     final catalog = ref.watch(_strasseStoreCatalogProvider);
     final installed = ref.watch(extensionsProvider).valueOrNull ??
         const <ExtensionInfo>[];
+    final account = StrasseAccountService.account;
+    final sharedIds = ref.watch(settingsProvider).list('strasseStoreInstalled', const <String>[]).toSet();
     return ListView(
       padding: const EdgeInsets.all(18),
       children: [
@@ -728,6 +730,23 @@ class StrasseStorePage extends ConsumerWidget {
                 ),
               ),
             ),
+        if (account != null && sharedIds.isNotEmpty)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  const Icon(Icons.sync_rounded),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      '${sharedIds.length} module(s) associé(s) à votre compte Strasse. Les paquets compatibles peuvent être installés ici.',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         const SizedBox(height: 16),
         Text('Catalogue public',
             style: Theme.of(context).textTheme.titleMedium),
@@ -797,7 +816,15 @@ class StrasseStorePage extends ConsumerWidget {
                           trailing: addon.availableHere
                               ? FilledButton(
                                   onPressed: () => _install(context, ref, addon),
-                                  child: const Text('Installer'),
+                                  child: Text(
+                                    installed.any((item) =>
+                                            item.id == addon.id ||
+                                            item.name.toLowerCase() == addon.name.toLowerCase())
+                                        ? 'Installé'
+                                        : (sharedIds.contains(addon.id)
+                                            ? 'Installer ici'
+                                            : 'Installer'),
+                                  ),
                                 )
                               : const Tooltip(
                                   message: 'Aucun paquet disponible pour cette plateforme',
