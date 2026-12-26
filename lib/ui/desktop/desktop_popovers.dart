@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:window_manager/window_manager.dart';
 import '../../core/utils.dart';
 import '../../services/i18n.dart';
+import '../../services/strasse_account.dart';
 import '../mobile/toolbar_editor.dart';
 import '../shared/actions.dart';
 import '../shared/shortcuts.dart';
@@ -161,17 +162,42 @@ Future<void> showDownloadsPopover(BuildContext context, WidgetRef ref, {bool sec
 Future<void> showExtensionsPopover(BuildContext context, WidgetRef ref) => showPopover<void>(context, width: 460, height: 540, builder: (_) => const ExtensionsPanel());
 
 Future<void> showProfilePopover(BuildContext context, WidgetRef ref) {
-  return showPopover<void>(context, width: 300, builder: (ctx) {
+  return showPopover<void>(context, width: 320, builder: (ctx) {
+    final account = StrasseAccountService.account;
+    final colors = Theme.of(ctx).colorScheme;
     return Column(mainAxisSize: MainAxisSize.min, children: [
       const SizedBox(height: 16),
-      const CircleAvatar(radius: 28, backgroundColor: Color(0xFF6B3FE0), child: Icon(Icons.person_rounded, color: Colors.white, size: 30)),
+      CircleAvatar(
+        radius: 28,
+        backgroundColor: colors.primary,
+        child: const Icon(Icons.person_rounded, color: Colors.white, size: 30),
+      ),
       const SizedBox(height: 8),
-      const Text('Profil local', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-      const Padding(
-        padding: EdgeInsets.fromLTRB(20, 4, 20, 8),
-        child: Text('Vos données restent chiffrées sur cet appareil. Aucune synchronisation cloud.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5)),
+      Text(
+        account?.displayName ?? 'Compte Strasse',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+        child: Text(
+          account == null
+              ? 'Connectez-vous pour synchroniser vos préférences et retrouver votre compte Strasse sur vos appareils.'
+              : '${account.email}\nVos préférences Strasse sont associées à ce compte.',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 12.5, color: colors.onSurfaceVariant),
+        ),
       ),
       const Divider(height: 1),
+      _MenuRow(
+        icon: Icons.account_circle_outlined,
+        label: account == null ? 'Connecter un compte Strasse' : 'Gérer le compte Strasse',
+        onTap: () async {
+          Navigator.pop(ctx);
+          await ref.read(browserProvider.notifier).loadUrl('strasse://account');
+        },
+      ),
       _MenuRow(icon: Icons.local_fire_department_outlined, label: 'Broyeur', onTap: () {
         Navigator.pop(ctx);
         runShredder(context, ref);
