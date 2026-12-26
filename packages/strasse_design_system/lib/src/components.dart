@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import 'profile.dart';
 import 'theme.dart';
 
 enum StrasseSurfaceLevel { canvas, base, raised, sunken, overlay }
