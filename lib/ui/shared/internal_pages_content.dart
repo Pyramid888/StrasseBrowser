@@ -609,13 +609,13 @@ class StrasseStorePage extends ConsumerWidget {
     final fileName = packageUri.pathSegments.isEmpty
         ? ''
         : packageUri.pathSegments.last;
-    final extension = fileName.contains('.')
+    final fileExtension = fileName.contains('.')
         ? fileName.split('.').last.toLowerCase()
         : '';
     final supportedExtensions = ref.read(engineProvider).extensions.importExtensions
         .map((value) => value.toLowerCase().replaceFirst('.', ''))
         .toSet();
-    if (extension.isEmpty || !supportedExtensions.contains(extension)) {
+    if (fileExtension.isEmpty || !supportedExtensions.contains(fileExtension)) {
       toast(ref, 'Le format du paquet n’est pas pris en charge par cette plateforme.');
       return;
     }
@@ -648,7 +648,7 @@ class StrasseStorePage extends ConsumerWidget {
       final file = File(
         temporaryDirectory.path +
             Platform.pathSeparator +
-            'strasse-store-${addon.id}-${addon.version}.$extension',
+            'strasse-store-${addon.id}-${addon.version}.$fileExtension',
       );
       downloadedPath = file.path;
       await Dio().download(
