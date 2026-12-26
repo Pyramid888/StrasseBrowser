@@ -12,6 +12,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme.dart';
+import '../../core/internal_routes.dart';
 import '../../data/models.dart';
 import '../../services/strasse_account.dart';
 import '../../state/providers.dart';
@@ -24,6 +25,77 @@ const String _storeCatalogUrl =
     'https://raw.githubusercontent.com/Pyramid888/StrasseBrowser/main/store/catalog.json';
 const String _storeRepositoryUrl =
     'https://github.com/Pyramid888/StrasseBrowser/tree/main/store';
+
+class StrasseInternalPagesPage extends ConsumerWidget {
+  const StrasseInternalPagesPage({super.key});
+
+  static const _pages = <(String, String, String, IconData)>[
+    ('newtab', 'Nouvel onglet', 'Ouvrir une nouvelle page de démarrage.', Icons.add_box_outlined),
+    ('home', 'Accueil Strasse', 'Revenir à la page d’accueil du navigateur.', Icons.home_outlined),
+    ('update', 'Mise à jour', 'Consulter les versions et les notes de version.', Icons.system_update_alt_rounded),
+    ('about', 'À propos', 'Version, moteur, profil local et compte.', Icons.info_outline_rounded),
+    ('addson', 'StrasseStore', 'Extensions et modules disponibles.', Icons.extension_outlined),
+    ('account', 'Compte Strasse', 'Compte partagé et synchronisation.', Icons.account_circle_outlined),
+    ('themes', 'Thèmes', 'Choisir une identité visuelle.', Icons.palette_outlined),
+  ];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = Theme.of(context).colorScheme;
+    return ListView(
+      padding: const EdgeInsets.all(18),
+      children: [
+        Text(
+          'Toutes les pages internes de StrasseBrowser',
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Ces pages sont également accessibles directement avec leur adresse strasse://.',
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+        ),
+        const SizedBox(height: 18),
+        Card(
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              for (var index = 0; index < _pages.length; index++) ...[
+                if (index > 0) const Divider(height: 1, indent: 64, endIndent: 12),
+                ListTile(
+                  minVerticalPadding: 13,
+                  leading: StrasseGlyph(
+                    icon: _pages[index].$4,
+                    tint: colors.primary,
+                    tileSize: 42,
+                    size: 20,
+                  ),
+                  title: Text(_pages[index].$2),
+                  subtitle: Text(
+                    '${_pages[index].$3}  ·  strasse://${_pages[index].$1}',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () async {
+                    final route = strasseInternalUrl(_pages[index].$1);
+                    final notifier = ref.read(browserProvider.notifier);
+                    if (_pages[index].$1 == 'newtab') {
+                      await notifier.openTab(url: route);
+                    } else {
+                      await notifier.loadUrl(route);
+                    }
+                  },
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
 
 class StrasseUpdatePage extends ConsumerStatefulWidget {
   const StrasseUpdatePage({super.key});
