@@ -58,6 +58,8 @@ dependencies:
   # Plugin iOS local : WKWebView + WKContentRuleList + WKUserScript (Swift)
   strasse_webkit:
     path: packages/strasse_webkit
+  strasse_design_system:
+    path: packages/strasse_design_system
 
 dev_dependencies:
   flutter_test:
