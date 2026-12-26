@@ -6,7 +6,7 @@ import 'constants.dart';
 bool get isDesktopPlatform => Platform.isWindows || Platform.isLinux || Platform.isMacOS;
 bool get isMobilePlatform => Platform.isAndroid || Platform.isIOS;
 
-final RegExp _schemeRe = RegExp(r'^(https?|file|ftp|about|pyramid|view-source|data|blob|moz-extension):', caseSensitive: false);
+final RegExp _schemeRe = RegExp(r'^(https?|file|ftp|about|pyramid|strasse|view-source|data|blob|moz-extension):', caseSensitive: false);
 final RegExp _localRe = RegExp(r'^(localhost|(\d{1,3}\.){3}\d{1,3}|\[[0-9a-fA-F:]+\])(:\d+)?$');
 final RegExp _domainRe = RegExp(r'^([a-zA-Z0-9\u00a1-\uffff\-]+\.)+[a-zA-Z\u00a1-\uffff]{2,}(:\d+)?$');
 
