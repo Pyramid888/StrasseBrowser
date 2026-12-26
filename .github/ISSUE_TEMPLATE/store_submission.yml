@@ -1,8 +1,6 @@
 name: StrasseStore submission
 description: Propose a StrasseBrowser extension for the public store.
 title: "[StrasseStore] "
-labels:
-  - store-submission
 body:
   - type: input
     id: addon_id
