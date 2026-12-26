@@ -251,6 +251,8 @@ class StrasseAccountService {
     'verticalTabs',
     'restoreSession',
     'sleepMinutes',
+    'tabsViewMode',
+    'strasseStoreInstalled',
   };
 
   static Future<Map<String, dynamic>?> readSharedBrowserSettings() async {
