@@ -9,11 +9,13 @@ import 'settings_view.dart';
 class StrasseInternalPage extends ConsumerWidget {
   final String page;
   final bool desktop;
+  final VoidCallback? onSearch;
 
   const StrasseInternalPage({
     super.key,
     required this.page,
     required this.desktop,
+    this.onSearch,
   });
 
   @override
@@ -22,7 +24,7 @@ class StrasseInternalPage extends ConsumerWidget {
     switch (normalized) {
       case 'newtab':
       case 'home':
-        return HomeView(desktop: desktop);
+        return HomeView(desktop: desktop, onSearch: onSearch);
       case 'settings':
         return SettingsHubPage(
           onClose: () => ref.read(browserProvider.notifier).goBack(),
@@ -39,7 +41,7 @@ class StrasseInternalPage extends ConsumerWidget {
       case 'themes':
         return const StrasseThemesPage();
       default:
-        return HomeView(desktop: desktop);
+        return HomeView(desktop: desktop, onSearch: onSearch);
     }
   }
 }
