@@ -58,8 +58,17 @@ class StrasseDesignSystem {
   static final Map<String, DesignProfile> profiles =
       Map<String, DesignProfile>.unmodifiable(strasseDesignProfiles);
 
-  static DesignProfile profile(String id) =>
-      profiles[id] ?? profiles['strasse']!;
+  static const Map<String, String> aliases = {
+    'safari': 'ios',
+    'chrome': 'material',
+    'edge': 'fluent',
+    'material-you': 'material',
+  };
+
+  static DesignProfile profile(String id) {
+    final normalized = aliases[id.trim().toLowerCase()] ?? id.trim().toLowerCase();
+    return profiles[normalized] ?? profiles['strasse']!;
+  }
 
   static StrasseDesignTheme tokens({
     String profileId = 'strasse',
