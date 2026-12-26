@@ -19,6 +19,8 @@ enum CollectionPresentation {
   layeredStack,
 }
 
+enum IconTreatment { outline, roundedFilled, duotone, fluent, softRounded, skeuomorphic }
+
 enum MenuPresentation {
   bottomSheet,
   popover,
@@ -219,6 +221,9 @@ class DesignViewport {
   final CollectionPresentation collectionPresentation;
   final MenuPresentation menuPresentation;
   final SurfaceTreatment surfaceTreatment;
+  final IconTreatment iconTreatment;
+  final String? fontFamily;
+  final String? monospaceFamily;
   final double controlHeight;
   final double toolbarHeight;
   final double toolbarIconSize;
@@ -250,6 +255,9 @@ class DesignViewport {
     required this.collectionPresentation,
     required this.menuPresentation,
     required this.surfaceTreatment,
+    required this.iconTreatment,
+    required this.fontFamily,
+    required this.monospaceFamily,
     required this.controlHeight,
     required this.toolbarHeight,
     required this.toolbarIconSize,
