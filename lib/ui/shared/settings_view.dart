@@ -41,8 +41,14 @@ Future<void> runShredder(BuildContext context, WidgetRef ref) async {
 class SettingsView extends ConsumerWidget {
   final ScrollController? controller;
   final Map<String, GlobalKey>? sectionKeys;
+  final String selectedSection;
 
-  const SettingsView({super.key, this.controller, this.sectionKeys});
+  const SettingsView({
+    super.key,
+    this.controller,
+    this.sectionKeys,
+    this.selectedSection = 'general',
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -50,11 +56,12 @@ class SettingsView extends ConsumerWidget {
     final sn = ref.read(settingsProvider.notifier);
     final services = ref.read(servicesProvider);
     Widget section(String t, String id) => Padding(
-          key: sectionKeys?[id],
+          key: ValueKey<String>('settings-section:$id'),
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 6),
           child: Text(t, style: Theme.of(context).textTheme.titleSmall?.copyWith(color: Theme.of(context).colorScheme.primary)),
         );
-    return ListView(controller: controller, children: [
+
+    final children = <Widget>[
       section('Recherche', 'general'),
       ListTile(
         title: const Text('Moteur de recherche par défaut'),
@@ -310,7 +317,21 @@ class SettingsView extends ConsumerWidget {
         ),
       ),
       const SizedBox(height: 24),
-    ]);
+
+    ];
+    final marker = ValueKey<String>('settings-section:$selectedSection');
+    final first = children.indexWhere((child) => child.key == marker);
+    if (first < 0) return const SizedBox.shrink();
+
+    final next = children.indexWhere((child) {
+      final key = child.key;
+      return key is ValueKey<String> && key.value.startsWith('settings-section:');
+    }, first + 1);
+    return ListView(
+      controller: controller,
+      padding: const EdgeInsets.only(bottom: 28),
+      children: children.sublist(first, next < 0 ? children.length : next),
+    );
   }
 }
 
