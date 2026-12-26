@@ -97,6 +97,9 @@ class GoogleAccountService {
       throw StateError('Le compte Strasse n’est pas initialisé. Redémarrez StrasseBrowser puis réessayez.');
     }
 
+    final restored = await _refreshWindows();
+    if (restored != null) return restored;
+
     await StrasseAccountService.signInWithGoogle();
     final session = _windowsSession();
     if (session == null) {
