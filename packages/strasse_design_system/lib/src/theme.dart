@@ -41,7 +41,14 @@ class StrasseDesignTheme extends ThemeExtension<StrasseDesignTheme> {
     double t,
   ) {
     if (other == null) return this;
-    return t < 0.5 ? this : other;
+    final useOtherDiscreteTokens = t >= 0.5;
+    return StrasseDesignTheme(
+      profile: useOtherDiscreteTokens ? other.profile : profile,
+      palette: palette.lerp(other.palette, t),
+      viewport: useOtherDiscreteTokens ? other.viewport : viewport,
+      target: useOtherDiscreteTokens ? other.target : target,
+      brightness: useOtherDiscreteTokens ? other.brightness : brightness,
+    );
   }
 }
 
