@@ -14,6 +14,7 @@ void main() {
     test('uses the same One UI profile with separate mobile and desktop ergonomics', () {
       final profile = StrasseDesignSystem.profile('oneui');
       expect(profile.mobile.navigationPlacement, NavigationPlacement.bottom);
+      expect(profile.mobile.iconTreatment, IconTreatment.softRounded);
       expect(profile.mobile.usesLargeSectionTitles, isTrue);
       expect(profile.mobile.controlHeight, greaterThan(profile.desktop.controlHeight));
       expect(profile.desktop.collectionPresentation, CollectionPresentation.horizontalStrip);
@@ -25,10 +26,15 @@ void main() {
       final retro = StrasseDesignSystem.profile('retro');
 
       expect(safari.mobile.surfaceTreatment, SurfaceTreatment.liquid);
+      expect(safari.mobile.iconTreatment, IconTreatment.outline);
       expect(safari.desktop.navigationPlacement, NavigationPlacement.integrated);
       expect(fluent.desktop.navigationPlacement, NavigationPlacement.side);
       expect(fluent.desktop.surfaceTreatment, SurfaceTreatment.acrylic);
+      expect(fluent.desktop.iconTreatment, IconTreatment.fluent);
       expect(retro.mobile.surfaceTreatment, SurfaceTreatment.skeuomorphic);
+      expect(retro.mobile.fontFamily, 'Helvetica Neue');
+      expect(retro.desktop.fontFamily, 'Segoe UI');
+      expect(retro.desktop.iconTreatment, IconTreatment.skeuomorphic);
       expect(retro.desktop.menuPresentation, MenuPresentation.classicMenu);
       expect(
         StrasseDesignSystem.profile('material').desktop.searchFieldRadius,
@@ -54,6 +60,8 @@ void main() {
       expect(tokens.viewport.controlHeight, 48);
       expect(theme.colorScheme.primary, tokens.palette.accent);
       expect(tokens.viewport.searchFieldRadius, 999);
+      expect(tokens.viewport.fontFamily, 'Roboto');
+      expect(tokens.viewport.iconTreatment, IconTreatment.duotone);
       expect(theme.cardTheme.shape, isA<RoundedRectangleBorder>());
       expect(
         theme.bottomSheetTheme.showDragHandle,
