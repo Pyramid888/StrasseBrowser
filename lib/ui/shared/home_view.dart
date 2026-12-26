@@ -114,12 +114,28 @@ class QuickAccessGrid extends ConsumerWidget {
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: mobileStyle
-                          ? Colors.white.withOpacity(0.34)
-                          : (Theme.of(context).brightness == Brightness.dark ? Colors.white10 : Colors.white),
-                      shape: mobileStyle ? BoxShape.circle : BoxShape.rectangle,
-                      borderRadius: mobileStyle ? null : BorderRadius.circular(large ? 18 : 28),
-                      border: mobileStyle ? Border.all(color: Colors.white.withOpacity(0.65)) : null,
-                      boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 8, offset: Offset(0, 2))],
+                          ? Theme.of(context).colorScheme.surface
+                          : (Theme.of(context).brightness == Brightness.dark
+                              ? Colors.white10
+                              : Colors.white),
+                      shape: BoxShape.rectangle,
+                      borderRadius: BorderRadius.circular(
+                        mobileStyle ? 17 : (large ? 18 : 28),
+                      ),
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.outlineVariant.withOpacity(
+                              mobileStyle ? 0.75 : 0.0,
+                            ),
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(
+                            Theme.of(context).brightness == Brightness.dark ? 0.16 : 0.055,
+                          ),
+                          blurRadius: mobileStyle ? 12 : 8,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
                     ),
                     child: FaviconView(url: t.url, size: mobileStyle ? 28 : (large ? 34 : 30)),
                   ),
@@ -131,8 +147,7 @@ class QuickAccessGrid extends ConsumerWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 12,
-                      color: mobileStyle ? Colors.white : null,
-                      shadows: mobileStyle ? const [Shadow(color: Color(0x66000000), blurRadius: 4)] : null,
+                      color: mobileStyle ? Theme.of(context).colorScheme.onSurface : null,
                     ),
                   ),
                 ]),
@@ -296,114 +311,124 @@ class _MobileHome extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final cs = Theme.of(context).colorScheme;
+    final colors = Theme.of(context).colorScheme;
+    final background = colors.surfaceContainerLow;
+    final surface = colors.surface;
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color(0xFF63E7C3),
-            Color(0xFF78DDF0),
-            Color(0xFFE7D9F7),
-            Color(0xFFFF83C9),
-          ],
-          stops: [0.0, 0.34, 0.68, 1.0],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [surface, background],
         ),
       ),
-      child: Stack(children: [
-        Positioned(
-          top: -90,
-          right: -70,
-          child: IgnorePointer(
-            child: Container(
-              width: 250,
-              height: 250,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(colors: [Color(0x88FFFFFF), Color(0x00FFFFFF)]),
-              ),
-            ),
-          ),
-        ),
-        Positioned(
-          bottom: 40,
-          left: -100,
-          child: IgnorePointer(
-            child: Container(
-              width: 260,
-              height: 260,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(colors: [Color(0x66F6E4FF), Color(0x00F6E4FF)]),
-              ),
-            ),
-          ),
-        ),
-        ListView(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
-          children: [
-            Row(children: [
-              const Spacer(),
-              _HomeRoundButton(
-                icon: Icons.tune_rounded,
-                tooltip: 'Paramètres',
-                onTap: () => Actions.run(context, ref, 'settings'),
-              ),
-              const SizedBox(width: 8),
-              _HomeRoundButton(
-                icon: Icons.account_circle_outlined,
-                tooltip: 'Connexion et synchronisation',
-                onTap: () => Actions.run(context, ref, 'sync'),
-              ),
-            ]),
-            const SizedBox(height: 34),
-            GestureDetector(
-              onTap: onSearch,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(32),
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-                  child: Container(
-                    height: 54,
-                    padding: const EdgeInsets.symmetric(horizontal: 18),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.38),
-                      borderRadius: BorderRadius.circular(32),
-                      border: Border.all(color: Colors.white.withOpacity(0.62)),
-                      boxShadow: const [BoxShadow(color: Color(0x18000000), blurRadius: 14, offset: Offset(0, 5))],
-                    ),
-                    child: Row(children: [
-                      const Icon(Icons.search_rounded, color: Colors.white, size: 23),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Text(
-                          'Search or URL',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: Colors.white.withOpacity(0.96), fontSize: 14, fontWeight: FontWeight.w500),
-                        ),
-                      ),
-                      const SizedBox(width: 24),
-                    ]),
+      child: Stack(
+        children: [
+          Positioned(
+            top: -105,
+            right: -85,
+            child: IgnorePointer(
+              child: Container(
+                width: 250,
+                height: 250,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      colors.primary.withOpacity(0.11),
+                      colors.primary.withOpacity(0.0),
+                    ],
                   ),
                 ),
               ),
             ),
-            const SizedBox(height: 28),
-            const QuickAccessGrid(mobileStyle: true),
-            const SizedBox(height: 28),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(26),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-                child: const PrivacyStatsCard(glass: true),
+          ),
+          Positioned(
+            bottom: 60,
+            left: -120,
+            child: IgnorePointer(
+              child: Container(
+                width: 270,
+                height: 270,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      colors.secondary.withOpacity(0.08),
+                      colors.secondary.withOpacity(0.0),
+                    ],
+                  ),
+                ),
               ),
             ),
-            const SizedBox(height: 16),
-            const NewsCard(),
-          ],
-        ),
-      ]),
+          ),
+          ListView(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
+            children: [
+              Row(
+                children: [
+                  const Spacer(),
+                  _HomeRoundButton(
+                    icon: Icons.tune_rounded,
+                    tooltip: 'Paramètres',
+                    onTap: () => Actions.run(context, ref, 'settings'),
+                  ),
+                  const SizedBox(width: 8),
+                  _HomeRoundButton(
+                    icon: Icons.account_circle_outlined,
+                    tooltip: 'Connexion et synchronisation',
+                    onTap: () => Actions.run(context, ref, 'sync'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 32),
+              Material(
+                color: colors.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(22),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(22),
+                  onTap: onSearch,
+                  child: Container(
+                    height: 56,
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(22),
+                      border: Border.all(color: colors.outlineVariant.withOpacity(0.7)),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.search_rounded, color: colors.primary, size: 23),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Text(
+                            tr('Rechercher ou entrer une URL'),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: colors.onSurfaceVariant,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 24),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 28),
+              const QuickAccessGrid(mobileStyle: true),
+              const SizedBox(height: 28),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(22),
+                child: const PrivacyStatsCard(glass: false),
+              ),
+              const SizedBox(height: 16),
+              const NewsCard(),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -415,22 +440,28 @@ class _HomeRoundButton extends StatelessWidget {
   const _HomeRoundButton({required this.icon, required this.tooltip, required this.onTap});
 
   @override
-  Widget build(BuildContext context) => ClipOval(
-        child: Material(
-          color: Colors.white.withOpacity(0.32),
-          child: InkWell(
-            onTap: onTap,
-            child: Tooltip(
-              message: tooltip,
-              child: SizedBox(
-                width: 42,
-                height: 42,
-                child: Icon(icon, size: 22, color: Colors.white),
-              ),
-            ),
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Material(
+      color: colors.surfaceContainerHighest,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(15),
+        side: BorderSide(color: colors.outlineVariant.withOpacity(0.65)),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(15),
+        onTap: onTap,
+        child: Tooltip(
+          message: tooltip,
+          child: SizedBox(
+            width: 43,
+            height: 43,
+            child: Icon(icon, size: 21, color: colors.onSurface),
           ),
         ),
-      );
+      ),
+    );
+  }
 }
 
 class _SecretHome extends StatelessWidget {
