@@ -63,7 +63,7 @@ class SettingsView extends ConsumerWidget {
             t,
             style: Theme.of(context).textTheme.titleSmall?.copyWith(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  fontWeight: FontWeight.w650,
+                  fontWeight: FontWeight.w600,
                   letterSpacing: 0.1,
                 ),
           ),
@@ -578,7 +578,7 @@ class _SettingsHubPageState extends State<SettingsHubPage> {
                 Text(
                   'Paramètres',
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w750,
+                        fontWeight: FontWeight.w700,
                         letterSpacing: -0.5,
                       ),
                 ),
@@ -609,7 +609,7 @@ class _SettingsHubPageState extends State<SettingsHubPage> {
                       ),
                       title: Text(
                         category.title,
-                        style: const TextStyle(fontWeight: FontWeight.w650),
+                        style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                       subtitle: Text(
                         category.subtitle,
@@ -714,7 +714,7 @@ class _SettingsHubPageState extends State<SettingsHubPage> {
                               child: Text(
                                 _currentCategory.title,
                                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                                      fontWeight: FontWeight.w750,
+                                      fontWeight: FontWeight.w700,
                                       letterSpacing: -0.4,
                                     ),
                               ),
