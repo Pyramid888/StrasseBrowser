@@ -99,6 +99,8 @@ class _MobileShellState extends ConsumerState<MobileShell> {
     final find = ref.watch(findProvider);
     final fullscreen = ref.watch(fullscreenProvider);
     final appMode = tab?.appMode ?? false;
+    final settingsPage = tab != null &&
+        strasseInternalPage(tab.url) == 'settings';
 
     ref.listen<ContextMenuRequested?>(contextMenuProvider, (prev, next) {
       if (next != null) {
@@ -155,7 +157,7 @@ class _MobileShellState extends ConsumerState<MobileShell> {
                   curve: Curves.easeOutCubic,
                   child: _barsVisible ? const PageBannerView() : const SizedBox.shrink(),
                 ),
-              if (!fullscreen && find.open && !_editing) const FindBar(),
+              if (!fullscreen && !settingsPage && find.open && !_editing) const FindBar(),
               if (!fullscreen &&
                   !appMode &&
                   addressBarAtBottom &&
@@ -165,7 +167,7 @@ class _MobileShellState extends ConsumerState<MobileShell> {
                   curve: Curves.easeOutCubic,
                   child: _barsVisible ? _addressBar(tab, secret, theme) : const SizedBox.shrink(),
                 ),
-              if (!fullscreen && !appMode && !_editing)
+              if (!fullscreen && !settingsPage && !appMode && !_editing)
                 AnimatedSize(
                   duration: const Duration(milliseconds: 180),
                   curve: Curves.easeOutCubic,
