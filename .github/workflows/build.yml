@@ -125,6 +125,11 @@ jobs:
         run: flutter test test/strasse_vault_envelope_test.dart
       - name: Test StrasseVault recovery files
         run: flutter test test/strasse_vault_recovery_test.dart
+      - name: Test Strasse internal routes
+        run: flutter test test/internal_routes_test.dart
+
+      - name: Test GitHub update version comparisons
+        run: flutter test test/updates_test.dart
       - name: Test StrasseVault interrupted file recovery
         run: flutter test test/strasse_vault_file_recovery_test.dart
 
