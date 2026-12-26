@@ -194,9 +194,9 @@ Future<void> showProfilePopover(BuildContext context, WidgetRef ref) {
         Navigator.pop(ctx);
         runShredder(context, ref);
       }),
-      _MenuRow(icon: Icons.settings_outlined, label: 'Paramètres', onTap: () {
+      _MenuRow(icon: Icons.settings_outlined, label: 'Paramètres', onTap: () async {
         Navigator.pop(ctx);
-        showSettingsDialog(context);
+        await ref.read(browserProvider.notifier).loadUrl('strasse://settings');
       }),
       const SizedBox(height: 6),
     ]);
