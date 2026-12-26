@@ -16,6 +16,7 @@ import '../../state/providers.dart';
 import 'common.dart';
 import 'strasse_glyph.dart';
 import 'vault_access.dart';
+import 'internal_pages_content.dart';
 
 /// Broyeur : efface en un clic cache, cookies, stockage local, historique et onglets.
 Future<void> runShredder(BuildContext context, WidgetRef ref) async {
@@ -338,133 +339,241 @@ class SettingsView extends ConsumerWidget {
 class _SettingsCategory {
   final String id;
   final String title;
+  final String subtitle;
   final IconData icon;
   final Color tint;
   final List<String> keywords;
 
-  const _SettingsCategory(this.id, this.title, this.icon, this.tint, this.keywords);
+  const _SettingsCategory(
+    this.id,
+    this.title,
+    this.subtitle,
+    this.icon,
+    this.tint,
+    this.keywords,
+  );
 }
 
 class SettingsHubPage extends StatefulWidget {
-  const SettingsHubPage({super.key});
+  final String initialSection;
+
+  const SettingsHubPage({
+    super.key,
+    this.initialSection = 'general',
+  });
 
   @override
   State<SettingsHubPage> createState() => _SettingsHubPageState();
 }
 
 class _SettingsHubPageState extends State<SettingsHubPage> {
-  final _search = TextEditingController();
-  final _scroll = ScrollController();
-  final Map<String, GlobalKey> _sectionKeys = {
-    'general': GlobalKey(),
-    'privacy': GlobalKey(),
-    'appearance': GlobalKey(),
-    'language': GlobalKey(),
-    'sync': GlobalKey(),
-    'advanced': GlobalKey(),
-    'about': GlobalKey(),
-  };
+  final TextEditingController _search = TextEditingController();
   String _selected = 'general';
 
   static const _categories = <_SettingsCategory>[
-    _SettingsCategory('general', 'Général', Icons.tune_rounded, Color(0xFF3185D8), ['recherche', 'moteur', 'onglet', 'session', 'démarrage']),
-    _SettingsCategory('privacy', 'Vie privée', Icons.shield_rounded, Color(0xFF16A58D), ['sécurité', 'coffre', 'strassevault', 'mot de passe', 'empreinte', 'dns', 'bloqueur', 'cookies']),
-    _SettingsCategory('appearance', 'Apparence', Icons.palette_rounded, Color(0xFF8C6DDB), ['thème', 'couleur', 'sombre', 'amoled', 'texte', 'barre', 'interface']),
-    _SettingsCategory('language', 'Langues', Icons.translate_rounded, Color(0xFFDA8A35), ['langue', 'traduction', 'translate', 'libretranslate']),
-    _SettingsCategory('sync', 'Compte et synchronisation', Icons.cloud_sync_rounded, Color(0xFF268DAB), ['compte', 'google', 'synchronisation', 'appareil', 'profil', 'cloud']),
-    _SettingsCategory('advanced', 'Fonctionnalités', Icons.widgets_rounded, Color(0xFF607D8B), ['vidéo', 'lecture', 'site', 'application web', 'développeur', 'raccourci']),
-    _SettingsCategory('about', 'À propos', Icons.info_rounded, Color(0xFF65758B), ['version', 'moteur', 'informations']),
+    _SettingsCategory(
+      'general', 'Général', 'Recherche et navigation', Icons.tune_rounded,
+      Color(0xFF287F95), ['recherche', 'moteur', 'démarrage', 'navigation'],
+    ),
+    _SettingsCategory(
+      'privacy', 'Vie privée', 'Protection et sécurité', Icons.shield_rounded,
+      Color(0xFF178B78), ['sécurité', 'protection', 'dns', 'cookies', 'bloqueur'],
+    ),
+    _SettingsCategory(
+      'privacyVault', 'StrasseVault', 'Coffre et récupération', Icons.lock_rounded,
+      Color(0xFF3977B7), ['coffre', 'vault', 'phrase', 'récupération', 'biométrie'],
+    ),
+    _SettingsCategory(
+      'privacyPasswords', 'Mots de passe', 'Identifiants et remplissage', Icons.key_rounded,
+      Color(0xFF7C65B4), ['mot de passe', 'identifiant', 'remplissage', 'autofill'],
+    ),
+    _SettingsCategory(
+      'appearance', 'Affichage', 'Disposition et apparence', Icons.display_settings_rounded,
+      Color(0xFF967044), ['affichage', 'apparence', 'sombre', 'texte', 'barre'],
+    ),
+    _SettingsCategory(
+      'themes', 'Thèmes', 'Six identités visuelles', Icons.palette_rounded,
+      Color(0xFF8A65B8), ['thème', 'theme', 'ios', 'safari', 'material', 'oneui', 'fluent', 'retro'],
+    ),
+    _SettingsCategory(
+      'language', 'Langue', 'Langue de l’interface', Icons.translate_rounded,
+      Color(0xFFB36B38), ['langue', 'interface', 'français', 'english'],
+    ),
+    _SettingsCategory(
+      'languageTranslation', 'Traduction', 'Traduction des pages', Icons.g_translate_rounded,
+      Color(0xFF3D8C9F), ['traduction', 'translate', 'libretranslate'],
+    ),
+    _SettingsCategory(
+      'tabs', 'Onglets', 'Comportement et sessions', Icons.tab_rounded,
+      Color(0xFF557FA9), ['onglets', 'session', 'veille', 'restaurer'],
+    ),
+    _SettingsCategory(
+      'advanced', 'Vidéo et lecture', 'Outils de lecture', Icons.play_circle_outline_rounded,
+      Color(0xFF8C6F9D), ['vidéo', 'lecture', 'gestes', 'vitesse'],
+    ),
+    _SettingsCategory(
+      'advancedSites', 'Sites', 'Autorisations et applications', Icons.language_rounded,
+      Color(0xFF4A8B77), ['sites', 'autorisations', 'cookies', 'applications web'],
+    ),
+    _SettingsCategory(
+      'sync', 'Compte Strasse', 'Compte et synchronisation', Icons.cloud_sync_rounded,
+      Color(0xFF3285A7), ['compte', 'google', 'synchronisation', 'appareil', 'cloud'],
+    ),
+    _SettingsCategory(
+      'addons', 'StrasseStore', 'Extensions et modules', Icons.extension_rounded,
+      Color(0xFF5678B5), ['extensions', 'addons', 'modules', 'store', 'boutique'],
+    ),
+    _SettingsCategory(
+      'update', 'Mise à jour', 'Version et mises à jour', Icons.system_update_alt_rounded,
+      Color(0xFF2C917A), ['mise à jour', 'version', 'update', 'github'],
+    ),
+    _SettingsCategory(
+      'advancedDev', 'Développeur', 'Outils avancés', Icons.code_rounded,
+      Color(0xFF65758A), ['développeur', 'debug', 'débogage', 'raccourcis'],
+    ),
+    _SettingsCategory(
+      'about', 'À propos', 'Informations sur StrasseBrowser', Icons.info_outline_rounded,
+      Color(0xFF687A8D), ['à propos', 'version', 'moteur', 'profil', 'internet'],
+    ),
   ];
+
+  _SettingsCategory get _currentCategory =>
+      _categories.firstWhere((category) => category.id == _selected);
+
+  @override
+  void initState() {
+    super.initState();
+    _selected = _categories.any((category) => category.id == widget.initialSection)
+        ? widget.initialSection
+        : 'general';
+  }
 
   @override
   void dispose() {
     _search.dispose();
-    _scroll.dispose();
     super.dispose();
   }
 
   void _select(String id) {
+    if (!_categories.any((category) => category.id == id)) return;
+    FocusManager.instance.primaryFocus?.unfocus();
     setState(() => _selected = id);
-    final key = _sectionKeys[id];
-    final target = key?.currentContext;
-    if (target != null) {
-      Scrollable.ensureVisible(
-        target,
-        duration: const Duration(milliseconds: 280),
-        curve: Curves.easeOutCubic,
-        alignment: 0.02,
-      );
-    }
   }
 
-  void _searchSettings(String value) {
-    setState(() {});
-    final query = value.trim().toLowerCase();
-    if (query.isEmpty) return;
-    for (final category in _categories) {
-      if (category.title.toLowerCase().contains(query) ||
-          category.keywords.any((keyword) => keyword.contains(query) || query.contains(keyword))) {
-        _select(category.id);
-        return;
-      }
-    }
+  List<_SettingsCategory> get _filteredCategories {
+    final query = _search.text.trim().toLowerCase();
+    if (query.isEmpty) return _categories;
+    return _categories.where((category) {
+      return category.title.toLowerCase().contains(query) ||
+          category.subtitle.toLowerCase().contains(query) ||
+          category.keywords.any((keyword) => keyword.contains(query));
+    }).toList();
   }
 
-  Widget _searchField() => TextField(
-        controller: _search,
-        onChanged: _searchSettings,
-        decoration: InputDecoration(
-          hintText: 'Rechercher un paramètre',
-          prefixIcon: const Icon(Icons.search_rounded),
-          suffixIcon: _search.text.isEmpty
-              ? null
-              : IconButton(
-                  tooltip: 'Effacer la recherche',
-                  onPressed: () => setState(() => _search.clear()),
-                  icon: const Icon(Icons.close_rounded),
-                ),
-          isDense: true,
-          filled: true,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
-        ),
-      );
-
-  Widget _sidebar(BuildContext context) {
+  Widget _searchField({bool compact = false}) {
     final colors = Theme.of(context).colorScheme;
+    return TextField(
+      controller: _search,
+      onChanged: (_) => setState(() {}),
+      textInputAction: TextInputAction.search,
+      decoration: InputDecoration(
+        hintText: 'Rechercher un paramètre',
+        prefixIcon: const Icon(Icons.search_rounded),
+        suffixIcon: _search.text.isEmpty
+            ? null
+            : IconButton(
+                tooltip: 'Effacer la recherche',
+                onPressed: () {
+                  _search.clear();
+                  setState(() {});
+                },
+                icon: const Icon(Icons.close_rounded),
+              ),
+        filled: true,
+        fillColor: colors.surfaceContainerHighest,
+        isDense: compact,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: BorderSide.none,
+        ),
+      ),
+    );
+  }
+
+  Widget _desktopSidebar() {
+    final colors = Theme.of(context).colorScheme;
+    final items = _filteredCategories;
     return Container(
+      width: 276,
       color: colors.surfaceContainerLow,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(18, 20, 18, 12),
+            padding: const EdgeInsets.fromLTRB(20, 22, 18, 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Paramètres', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 14),
-                _searchField(),
+                Text(
+                  'Paramètres',
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.w750,
+                        letterSpacing: -0.5,
+                      ),
+                ),
+                const SizedBox(height: 15),
+                _searchField(compact: true),
               ],
             ),
           ),
           const Divider(height: 1),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+              padding: const EdgeInsets.fromLTRB(10, 12, 10, 18),
               children: [
-                for (final category in _categories)
+                for (final category in items)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 2),
                     child: ListTile(
                       selected: _selected == category.id,
-                      selectedTileColor: colors.secondaryContainer.withOpacity(0.65),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-                      leading: StrasseGlyph(icon: category.icon, tint: category.tint, size: 19, tileSize: 38),
-                      title: Text(category.title, style: const TextStyle(fontWeight: FontWeight.w600)),
+                      selectedTileColor: colors.secondaryContainer.withOpacity(0.75),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                      leading: StrasseGlyph(
+                        icon: category.icon,
+                        tint: category.tint,
+                        size: 19,
+                        tileSize: 38,
+                      ),
+                      title: Text(
+                        category.title,
+                        style: const TextStyle(fontWeight: FontWeight.w650),
+                      ),
+                      subtitle: Text(
+                        category.subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                       onTap: () => _select(category.id),
                     ),
                   ),
+                if (items.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.all(18),
+                    child: Text('Aucun paramètre ne correspond à cette recherche.'),
+                  ),
               ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
+            child: Text(
+              'StrasseBrowser',
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
             ),
           ),
         ],
@@ -472,52 +581,129 @@ class _SettingsHubPageState extends State<SettingsHubPage> {
     );
   }
 
-  Widget _mobileCategories() => SingleChildScrollView(
+  Widget _mobileCategoryPicker() {
+    final categories = _filteredCategories;
+    return SizedBox(
+      height: 72,
+      child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        child: Row(
-          children: [
-            for (final category in _categories)
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: ChoiceChip(
-                  selected: _selected == category.id,
-                  avatar: StrasseGlyph(icon: category.icon, tint: category.tint, size: 15, tileSize: 27),
-                  label: Text(category.title),
-                  onSelected: (_) => _select(category.id),
-                ),
-              ),
-          ],
-        ),
-      );
+        padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
+        itemCount: categories.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final category = categories[index];
+          final selected = category.id == _selected;
+          return ChoiceChip(
+            selected: selected,
+            showCheckmark: false,
+            avatar: StrasseGlyph(
+              icon: category.icon,
+              tint: category.tint,
+              size: 14,
+              tileSize: 27,
+            ),
+            label: Text(category.title),
+            onSelected: (_) => _select(category.id),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _pageContent() {
+    switch (_selected) {
+      case 'themes':
+        return const StrasseThemesPage();
+      case 'sync':
+        return const StrasseAccountPage();
+      case 'addons':
+        return const StrasseStorePage();
+      case 'update':
+        return const StrasseUpdatePage();
+      case 'about':
+        return const StrasseAboutPage();
+      default:
+        return SettingsView(selectedSection: _selected);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final desktop = constraints.maxWidth >= 760;
-        final content = Expanded(
-          child: SettingsView(controller: _scroll, sectionKeys: _sectionKeys),
-        );
+        final colors = Theme.of(context).colorScheme;
+        final page = _pageContent();
+
         if (desktop) {
-          return Row(
-            children: [
-              SizedBox(width: 248, child: _sidebar(context)),
-              const VerticalDivider(width: 1),
-              content,
-            ],
+          return Material(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            child: Row(
+              children: [
+                _desktopSidebar(),
+                VerticalDivider(width: 1, color: colors.outlineVariant),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(30, 25, 30, 19),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                _currentCategory.title,
+                                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                                      fontWeight: FontWeight.w750,
+                                      letterSpacing: -0.4,
+                                    ),
+                              ),
+                            ),
+                            Text(
+                              _currentCategory.subtitle,
+                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    color: colors.onSurfaceVariant,
+                                  ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Divider(height: 1),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(14, 8, 18, 12),
+                          child: page,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           );
         }
-        return Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
-              child: _searchField(),
+
+        return Scaffold(
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+          appBar: AppBar(
+            title: Text(_currentCategory.title),
+            leading: IconButton(
+              tooltip: 'Retour au navigateur',
+              icon: const Icon(Icons.arrow_back_rounded),
+              onPressed: () => Navigator.of(context).maybePop(),
             ),
-            _mobileCategories(),
-            const Divider(height: 1),
-            content,
-          ],
+          ),
+          body: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+                child: _searchField(compact: true),
+              ),
+              _mobileCategoryPicker(),
+              const Divider(height: 1),
+              Expanded(child: page),
+            ],
+          ),
         );
       },
     );
