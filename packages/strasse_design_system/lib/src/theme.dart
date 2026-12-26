@@ -193,6 +193,16 @@ class StrasseDesignSystem {
       textTheme: textTheme,
       appBarTheme: appBar,
       inputDecorationTheme: input,
+      listTileTheme: ListTileThemeData(
+        contentPadding: EdgeInsets.symmetric(horizontal: profile.spacing.lg),
+        minVerticalPadding: profile.spacing.sm,
+        minLeadingWidth: viewport.toolbarIconSize + profile.spacing.sm,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(viewport.menuRadius),
+        ),
+        iconColor: palette.textSecondary,
+        textColor: palette.text,
+      ),
       cardTheme: CardThemeData(
         color: palette.surfaceRaised,
         elevation: viewport.panelElevation,
