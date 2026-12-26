@@ -78,6 +78,31 @@ class DesignPalette {
     required this.inactiveControl,
   });
 
+  DesignPalette lerp(DesignPalette other, double t) => DesignPalette(
+        accent: Color.lerp(accent, other.accent, t)!,
+        accentSecondary: Color.lerp(accentSecondary, other.accentSecondary, t)!,
+        onAccent: Color.lerp(onAccent, other.onAccent, t)!,
+        canvas: Color.lerp(canvas, other.canvas, t)!,
+        surface: Color.lerp(surface, other.surface, t)!,
+        surfaceRaised: Color.lerp(surfaceRaised, other.surfaceRaised, t)!,
+        surfaceSunken: Color.lerp(surfaceSunken, other.surfaceSunken, t)!,
+        surfaceOverlay: Color.lerp(surfaceOverlay, other.surfaceOverlay, t)!,
+        text: Color.lerp(text, other.text, t)!,
+        textSecondary: Color.lerp(textSecondary, other.textSecondary, t)!,
+        textMuted: Color.lerp(textMuted, other.textMuted, t)!,
+        border: Color.lerp(border, other.border, t)!,
+        divider: Color.lerp(divider, other.divider, t)!,
+        focus: Color.lerp(focus, other.focus, t)!,
+        positive: Color.lerp(positive, other.positive, t)!,
+        warning: Color.lerp(warning, other.warning, t)!,
+        danger: Color.lerp(danger, other.danger, t)!,
+        selection: Color.lerp(selection, other.selection, t)!,
+        toolbar: Color.lerp(toolbar, other.toolbar, t)!,
+        toolbarSecondary: Color.lerp(toolbarSecondary, other.toolbarSecondary, t)!,
+        activeControl: Color.lerp(activeControl, other.activeControl, t)!,
+        inactiveControl: Color.lerp(inactiveControl, other.inactiveControl, t)!,
+      );
+
   ColorScheme toColorScheme(Brightness brightness) {
     final base = ColorScheme.fromSeed(
       seedColor: accent,
