@@ -221,7 +221,19 @@ class DesignViewport {
   final SurfaceTreatment surfaceTreatment;
   final double controlHeight;
   final double toolbarHeight;
+  final double toolbarIconSize;
+  final double toolbarItemGap;
+  final double searchFieldHeight;
+  final double searchFieldRadius;
+  final double actionButtonRadius;
+  final double cardRadius;
+  final double cardPadding;
+  final double menuItemHeight;
+  final double menuRadius;
   final double collectionItemHeight;
+  final double collectionGap;
+  final double collectionRadius;
+  final double listRowHeight;
   final double minimumTapTarget;
   final double contentInset;
   final double panelRadius;
@@ -240,7 +252,19 @@ class DesignViewport {
     required this.surfaceTreatment,
     required this.controlHeight,
     required this.toolbarHeight,
+    required this.toolbarIconSize,
+    required this.toolbarItemGap,
+    required this.searchFieldHeight,
+    required this.searchFieldRadius,
+    required this.actionButtonRadius,
+    required this.cardRadius,
+    required this.cardPadding,
+    required this.menuItemHeight,
+    required this.menuRadius,
     required this.collectionItemHeight,
+    required this.collectionGap,
+    required this.collectionRadius,
+    required this.listRowHeight,
     required this.minimumTapTarget,
     required this.contentInset,
     required this.panelRadius,
