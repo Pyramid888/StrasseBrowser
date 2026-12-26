@@ -213,7 +213,7 @@ class _MobileShellState extends ConsumerState<MobileShell> {
                   constraints: const BoxConstraints(maxWidth: 148, minWidth: 92),
                   margin: const EdgeInsets.only(right: 5),
                   decoration: BoxDecoration(
-                    color: t.id == st.activeId ? (dark ? const Color(0xFF3A3D45) : Colors.white) : Colors.transparent,
+                    color: t.id == st.activeId ? (palette?.surface ?? theme.colorScheme.surface) : Colors.transparent,
                     borderRadius: BorderRadius.circular(tabRadius),
                     border: Border.all(
                       color: t.id == st.activeId
