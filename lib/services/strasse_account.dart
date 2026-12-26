@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:google_sign_in/google_sign_in.dart';
-import 'google_account.dart';
+import 'google_oauth_config.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -125,8 +125,8 @@ class StrasseAccountService {
 
     if (Platform.isAndroid || Platform.isIOS) {
       _googleInitialization ??= GoogleSignIn.instance.initialize(
-        clientId: Platform.isIOS ? GoogleAccountService.iosClientId : null,
-        serverClientId: GoogleAccountService.webClientId,
+        clientId: Platform.isIOS ? GoogleOAuthConfig.iosClientId : null,
+        serverClientId: GoogleOAuthConfig.webClientId,
       );
       await _googleInitialization!;
       final googleUser = await GoogleSignIn.instance.authenticate();
@@ -176,7 +176,7 @@ class StrasseAccountService {
       final launched = await client.auth.signInWithOAuth(
         OAuthProvider.google,
         redirectTo: redirectUri,
-        scopes: 'openid email profile',
+        scopes: 'openid email profile ${GoogleOAuthConfig.driveScope}',
         authScreenLaunchMode: LaunchMode.externalApplication,
         queryParams: const {
           'access_type': 'offline',
