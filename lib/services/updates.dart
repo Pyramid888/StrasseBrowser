@@ -34,15 +34,6 @@ class StrasseUpdateService {
   static Future<StrasseUpdateInfo> check() async {
     final package = await PackageInfo.fromPlatform();
     final current = _fullVersion(package);
-    if (!Platform.isWindows) {
-      return StrasseUpdateInfo(
-        currentVersion: current,
-        latestVersion: current,
-        updateAvailable: false,
-        releasePage: _releasesPage,
-      );
-    }
-
     final client = http.Client();
     try {
       final pubspec = await client
