@@ -74,6 +74,10 @@ StrasseSearchField(
 );
 ```
 
+## CSS token bridge
+
+The package includes `assets/strasse-design-tokens.css`. Web-based apps can apply the same semantic roles by setting `data-strasse-profile` to `strasse`, `oneui`, `ios`, `material`, `fluent`, or `retro`, and `data-strasse-target` to `mobile`, `tablet`, or `desktop` on the application root. The CSS file includes light/dark variables, responsive geometry and motion tokens. It is an interop surface; the Flutter profiles remain the runtime source used by Flutter apps.
+
 ## Profiles
 
 | ID | Visual reference | Mobile adaptation | Desktop adaptation |
