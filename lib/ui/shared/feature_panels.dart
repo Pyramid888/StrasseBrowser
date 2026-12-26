@@ -594,7 +594,13 @@ class _SyncPanelState extends ConsumerState<SyncPanel> {
         final launched = await StrasseAccountService.signInWithGoogle();
         if (!launched) throw Exception('Impossible d’ouvrir la page de connexion Google.');
         if (mounted) {
-          setState(() => _accountStatus = 'Terminez la connexion dans le navigateur. StrasseBrowser reprendra automatiquement.');
+          final current = StrasseAccountService.account;
+          setState(() {
+            _strasseAccount = current;
+            _accountStatus = current == null
+                ? 'Terminez la connexion dans le navigateur. StrasseBrowser reprendra automatiquement.'
+                : 'Compte Strasse connecté.';
+          });
         }
         return;
       }

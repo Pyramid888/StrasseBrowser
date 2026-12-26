@@ -10,7 +10,7 @@ In the Supabase Dashboard for project `Pyramid888`:
 2. Add `pyramid://auth-callback` to **Redirect URLs**.
 3. Under **Authentication → Sign In / Providers → Google**, keep Google enabled and configure the Google OAuth client ID and client secret on the Supabase server.
 
-The Google client secret must stay in Supabase's provider configuration. Do not add it to Flutter code, app assets, GitHub Actions variables embedded in a build, or the Windows installer.
+On Android and iOS, StrasseBrowser uses the native Google Sign-In SDK and sends the ID token to Supabase Auth. On Windows, it uses the browser-based OAuth PKCE flow and returns through the registered `pyramid://auth-callback` protocol. The Google client secret must stay in Supabase's provider configuration. Do not add it to Flutter code, app assets, GitHub Actions variables embedded in a build, or the Windows installer.
 
 ## Account and sync data
 

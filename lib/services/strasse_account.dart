@@ -1,6 +1,9 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import 'google_account.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -63,6 +66,7 @@ class StrasseAccountService {
 
   static bool _initialized = false;
   static Object? _initializationError;
+  static Future<void>? _googleInitialization;
 
   static bool get isInitialized => _initialized;
   static Object? get initializationError => _initializationError;
@@ -117,6 +121,26 @@ class StrasseAccountService {
     if (!_initialized) {
       throw StateError('Le service de compte Strasse n’est pas disponible.');
     }
+
+    if (Platform.isAndroid || Platform.isIOS) {
+      _googleInitialization ??= GoogleSignIn.instance.initialize(
+        clientId: Platform.isIOS ? GoogleAccountService.iosClientId : null,
+        serverClientId: GoogleAccountService.webClientId,
+      );
+      await _googleInitialization!;
+      final googleUser = await GoogleSignIn.instance.authenticate();
+      final idToken = googleUser.authentication.idToken;
+      if (idToken == null || idToken.isEmpty) {
+        throw StateError('Google n’a pas fourni de jeton d’identité.');
+      }
+      await client.auth.signInWithIdToken(
+        provider: OAuthProvider.google,
+        idToken: idToken,
+      );
+      await ensureProfile();
+      return true;
+    }
+
     return client.auth.signInWithOAuth(
       OAuthProvider.google,
       redirectTo: redirectUri,
