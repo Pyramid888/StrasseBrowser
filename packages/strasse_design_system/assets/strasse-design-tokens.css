@@ -293,6 +293,9 @@
   --sd-control-height: max(var(--sd-control-height), 44px);
   --sd-menu-presentation: sheet;
 }
+[data-strasse-profile="retro"][data-strasse-target="mobile"] {
+  --sd-menu-presentation: classic-menu;
+}
 [data-strasse-profile="ios"][data-strasse-target="desktop"] {
   --sd-navigation-placement: integrated;
   --sd-menu-presentation: popover;
