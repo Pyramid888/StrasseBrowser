@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Generate PyramidBrowser launcher icons from the supplied source image."""
+"""Generate the original StrasseBrowser launcher icon for every platform."""
 
 from __future__ import annotations
 
 import json
+import math
 import re
 from pathlib import Path
 
-from PIL import Image, ImageOps
+from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "assets" / "branding" / "pyramid_browser.jpg"
 RESAMPLE = Image.Resampling.LANCZOS
 
 ANDROID_DENSITIES = {
@@ -20,6 +20,135 @@ ANDROID_DENSITIES = {
     "xxhdpi": 144,
     "xxxhdpi": 192,
 }
+
+
+def _gradient(size: int, horizontal: bool, start: str, end: str) -> Image.Image:
+    mask = Image.new("L", (size, size))
+    draw = ImageDraw.Draw(mask)
+    for position in range(size):
+        value = round(255 * position / max(1, size - 1))
+        if horizontal:
+            draw.line((position, 0, position, size), fill=value)
+        else:
+            draw.line((0, position, size, position), fill=value)
+    return ImageOps.colorize(mask, black=start, white=end)
+
+
+def _bezier(
+    start: tuple[float, float],
+    control_a: tuple[float, float],
+    control_b: tuple[float, float],
+    end: tuple[float, float],
+    steps: int = 100,
+) -> list[tuple[int, int]]:
+    points = []
+    for index in range(steps + 1):
+        t = index / steps
+        inverse = 1 - t
+        x = (
+            inverse ** 3 * start[0]
+            + 3 * inverse ** 2 * t * control_a[0]
+            + 3 * inverse * t ** 2 * control_b[0]
+            + t ** 3 * end[0]
+        )
+        y = (
+            inverse ** 3 * start[1]
+            + 3 * inverse ** 2 * t * control_a[1]
+            + 3 * inverse * t ** 2 * control_b[1]
+            + t ** 3 * end[1]
+        )
+        points.append((round(x), round(y)))
+    return points
+
+
+def draw_strasse_icon(size: int = 1024) -> Image.Image:
+    vertical = _gradient(size, False, "#205FAD", "#26A88D")
+    horizontal = _gradient(size, True, "#219A88", "#367BC7")
+    background = Image.blend(vertical, horizontal, 0.42).convert("RGBA")
+
+    glow = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    glow_draw = ImageDraw.Draw(glow)
+    glow_draw.ellipse(
+        (-size * 0.22, -size * 0.22, size * 0.72, size * 0.58),
+        fill=(255, 255, 255, 38),
+    )
+    glow_draw.ellipse(
+        (size * 0.42, size * 0.48, size * 1.22, size * 1.25),
+        fill=(5, 28, 54, 42),
+    )
+    glow = glow.filter(ImageFilter.GaussianBlur(size * 0.12))
+    background = Image.alpha_composite(background, glow)
+
+    scale = size
+    first = _bezier(
+        (0.30 * scale, 0.20 * scale),
+        (0.76 * scale, 0.10 * scale),
+        (0.88 * scale, 0.39 * scale),
+        (0.58 * scale, 0.50 * scale),
+    )
+    second = _bezier(
+        (0.58 * scale, 0.50 * scale),
+        (0.26 * scale, 0.61 * scale),
+        (0.19 * scale, 0.86 * scale),
+        (0.70 * scale, 0.79 * scale),
+    )
+    road = first + second[1:]
+    road_width = round(size * 0.205)
+
+    shadow = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    shadow_draw = ImageDraw.Draw(shadow)
+    shadow_draw.line(
+        road,
+        fill=(5, 35, 67, 112),
+        width=round(road_width * 1.12),
+        joint="curve",
+    )
+    cap_radius = round(road_width * 0.56)
+    for x, y in (road[0], road[-1]):
+        shadow_draw.ellipse(
+            (x - cap_radius, y - cap_radius, x + cap_radius, y + cap_radius),
+            fill=(5, 35, 67, 112),
+        )
+    shadow = shadow.filter(ImageFilter.GaussianBlur(size * 0.022))
+    background = Image.alpha_composite(background, shadow)
+
+    road_layer = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    road_draw = ImageDraw.Draw(road_layer)
+    road_draw.line(
+        road,
+        fill=(248, 251, 255, 255),
+        width=road_width,
+        joint="curve",
+    )
+    for x, y in (road[0], road[-1]):
+        radius = road_width // 2
+        road_draw.ellipse(
+            (x - radius, y - radius, x + radius, y + radius),
+            fill=(248, 251, 255, 255),
+        )
+
+    dash_width = max(8, round(size * 0.014))
+    for start in range(0, len(road) - 1, 18):
+        segment = road[start : min(start + 9, len(road))]
+        if len(segment) > 1:
+            road_draw.line(
+                segment,
+                fill=(43, 116, 153, 205),
+                width=dash_width,
+                joint="curve",
+            )
+    background = Image.alpha_composite(background, road_layer)
+
+    highlight = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    highlight_draw = ImageDraw.Draw(highlight)
+    highlight_draw.rounded_rectangle(
+        (size * 0.035, size * 0.035, size * 0.965, size * 0.965),
+        radius=round(size * 0.22),
+        outline=(255, 255, 255, 30),
+        width=max(2, round(size * 0.004)),
+    )
+    background = Image.alpha_composite(background, highlight)
+    return background.convert("RGB")
 
 
 def square_icon(source: Image.Image, size: int) -> Image.Image:
@@ -32,19 +161,24 @@ def write_android_icon(source: Image.Image) -> bool:
         return False
 
     written = 0
-    for density, size in ANDROID_DENSITIES.items():
+    for density, icon_size in ANDROID_DENSITIES.items():
         folder = res / f"mipmap-{density}"
         folder.mkdir(parents=True, exist_ok=True)
         for filename in ("ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"):
-            square_icon(source, size).save(folder / filename, format="PNG", optimize=True)
+            square_icon(source, icon_size).save(folder / filename, format="PNG", optimize=True)
             written += 1
 
-    adaptive_xml = list((res / "mipmap-anydpi-v26").glob("*.xml")) if (res / "mipmap-anydpi-v26").exists() else []
-    adaptive_text = "\n".join(p.read_text(encoding="utf-8") for p in adaptive_xml)
+    adaptive_dir = res / "mipmap-anydpi-v26"
+    adaptive_xml = list(adaptive_dir.glob("*.xml")) if adaptive_dir.exists() else []
+    adaptive_text = "\n".join(path.read_text(encoding="utf-8") for path in adaptive_xml)
     if "ic_launcher_foreground" in adaptive_text:
         nodpi = res / "drawable-nodpi"
         nodpi.mkdir(parents=True, exist_ok=True)
-        square_icon(source, 432).save(nodpi / "ic_launcher_foreground.png", format="PNG", optimize=True)
+        square_icon(source, 432).save(
+            nodpi / "ic_launcher_foreground.png",
+            format="PNG",
+            optimize=True,
+        )
         written += 1
 
     print(f"Android launcher resources generated: {written}")
@@ -63,7 +197,7 @@ def write_android_splash(source: Image.Image) -> bool:
         format="PNG",
         optimize=True,
     )
-    print("Android launch logo generated from the application icon")
+    print("Android launch logo generated from the StrasseBrowser icon")
     return True
 
 
@@ -118,14 +252,7 @@ def write_windows_icon(source: Image.Image) -> bool:
 
 
 def main() -> None:
-    if not SOURCE.exists():
-        raise FileNotFoundError(f"Application logo not found: {SOURCE}")
-
-    with Image.open(SOURCE) as opened:
-        # Always read the first frame if a future replacement is an animated image.
-        opened.seek(0)
-        source = opened.convert("RGBA")
-
+    source = draw_strasse_icon()
     results = [
         write_android_icon(source),
         write_android_splash(source),
@@ -135,7 +262,7 @@ def main() -> None:
     if not any(results):
         raise RuntimeError("No generated Flutter platform folders were found; run flutter create first.")
 
-    print(f"Logo source: {SOURCE} ({source.width}x{source.height})")
+    print(f"Original StrasseBrowser icon generated ({source.width}x{source.height})")
 
 
 if __name__ == "__main__":
