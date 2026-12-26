@@ -1,0 +1,40 @@
+import 'package:flutter/material.dart';
+import '../../core/internal_routes.dart';
+import 'home_view.dart';
+import 'internal_pages_content.dart';
+import 'settings_view.dart';
+
+class StrasseInternalPage extends StatelessWidget {
+  final String page;
+  final bool desktop;
+
+  const StrasseInternalPage({
+    super.key,
+    required this.page,
+    required this.desktop,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final normalized = kStrasseInternalPages.containsKey(page) ? page : 'home';
+    switch (normalized) {
+      case 'newtab':
+      case 'home':
+        return HomeView(desktop: desktop);
+      case 'settings':
+        return const SettingsHubPage();
+      case 'update':
+        return const StrasseUpdatePage();
+      case 'about':
+        return const StrasseAboutPage();
+      case 'addons':
+        return const StrasseStorePage();
+      case 'account':
+        return const StrasseAccountPage();
+      case 'themes':
+        return const StrasseThemesPage();
+      default:
+        return HomeView(desktop: desktop);
+    }
+  }
+}
