@@ -229,13 +229,7 @@ class Actions {
         }
         await showPanel(context, tr('Extensions'), const ExtensionsPanel());
       case 'settings':
-        await Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => const Scaffold(
-              body: SafeArea(child: SettingsHubPage()),
-            ),
-          ),
-        );
+        await nb.loadUrl('strasse://settings');
       case 'find':
         if (hasPage) {
           ref.read(findProvider.notifier).state = const FindState(open: true);
