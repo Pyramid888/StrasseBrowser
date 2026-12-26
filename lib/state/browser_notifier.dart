@@ -72,6 +72,7 @@ class BrowserNotifier extends StateNotifier<BrowserState> {
   Timer? _mediaTimer;
   Timer? _saveTimer;
   final Map<String, String> _doneFor = {};
+  final Map<String, String> _internalReturnUrl = {};
   static const _uuid = Uuid();
 
   BrowserNotifier(this.ref) : super(const BrowserState());
@@ -326,6 +327,7 @@ class BrowserNotifier extends StateNotifier<BrowserState> {
     }
     state = state.copyWith(tabs: remaining, groups: groups, closed: closed);
     _doneFor.remove(id);
+    _internalReturnUrl.remove(id);
     if (!t.sleeping) await _engine.closeTab(id);
     if (t.isSecret && !remaining.any((x) => x.isSecret)) {
       await _engine.clearSecretData();
@@ -581,6 +583,9 @@ class BrowserNotifier extends StateNotifier<BrowserState> {
     final t = _tab(id);
     if (t != null && t.sleeping) await _wake(t);
     if (internal) {
+      if (t != null && !_internalReturnUrl.containsKey(id)) {
+        _internalReturnUrl[id] = t.showHome ? '' : t.url;
+      }
       if (t != null && !t.showHome && !isStrasseInternalUrl(t.url)) {
         try {
           await _engine.stop(id);
@@ -608,7 +613,41 @@ class BrowserNotifier extends StateNotifier<BrowserState> {
     final t = state.active;
     if (t == null || t.showHome) return;
     if (isStrasseInternalUrl(t.url)) {
-      _patchTab(t.id, (x) => x.copyWith(showHome: true, isLoading: false, canGoBack: false));
+      final previous = _internalReturnUrl.remove(t.id);
+      if (previous != null && previous.isNotEmpty) {
+        if (isStrasseInternalUrl(previous)) {
+          _patchTab(t.id, (x) => x.copyWith(
+                url: previous,
+                title: strasseInternalTitle(previous),
+                showHome: false,
+                isLoading: false,
+                progress: 1,
+                canGoBack: true,
+                canGoForward: false,
+              ));
+        } else {
+          _patchTab(t.id, (x) => x.copyWith(
+                url: previous,
+                title: '',
+                showHome: false,
+                isLoading: true,
+                progress: 0.05,
+                canGoBack: false,
+                canGoForward: false,
+              ));
+          await _engine.loadUrl(t.id, previous);
+        }
+      } else {
+        _patchTab(t.id, (x) => x.copyWith(
+              url: '',
+              title: '',
+              showHome: true,
+              isLoading: false,
+              canGoBack: false,
+              canGoForward: false,
+            ));
+      }
+      _scheduleSave();
       return;
     }
     if (t.canGoBack) {
