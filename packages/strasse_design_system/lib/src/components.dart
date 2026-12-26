@@ -38,7 +38,7 @@ class StrasseSurface extends StatelessWidget {
     final geometry = profile?.geometry;
     final treatment = viewport?.surfaceTreatment ?? SurfaceTreatment.solid;
     final radius = borderRadius ??
-        BorderRadius.circular(geometry?.radiusLarge ?? 18);
+        BorderRadius.circular(viewport?.cardRadius ?? geometry?.radiusLarge ?? 18);
     final background = color ??
         switch (level) {
           StrasseSurfaceLevel.canvas => palette is DesignPalette
@@ -167,9 +167,7 @@ class StrasseIconControl extends StatelessWidget {
             child: Center(
               child: Icon(
                 icon,
-                size: viewport?.controlHeight != null
-                    ? viewport!.controlHeight * 0.46
-                    : 20,
+                size: viewport?.toolbarIconSize ?? 20,
                 color: color ??
                     (selected
                         ? theme.colorScheme.primary
@@ -212,9 +210,9 @@ class StrasseSearchField extends StatelessWidget {
     final tokens = Theme.of(context).extension<StrasseDesignTheme>();
     final profile = tokens?.profile;
     final viewport = tokens?.viewport;
-    final radius = profile?.geometry.radiusPill ?? 999;
+    final radius = viewport?.searchFieldRadius ?? profile?.geometry.radiusPill ?? 999;
     return SizedBox(
-      height: viewport?.controlHeight ?? 46,
+      height: viewport?.searchFieldHeight ?? 46,
       child: TextField(
         controller: controller,
         focusNode: focusNode,
