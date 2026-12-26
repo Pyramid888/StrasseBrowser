@@ -8,6 +8,7 @@ import '../services/downloads.dart';
 import '../services/page_tools.dart';
 import '../services/profiles.dart';
 import '../services/sync.dart';
+import '../services/updates.dart';
 import '../services/translator.dart';
 import '../services/tts.dart';
 import 'services.dart';
@@ -131,3 +132,8 @@ final permissionsProvider = FutureProvider.autoDispose<List<SitePermission>>((re
 final dropInboxProvider = StateProvider<List<DropItem>>((ref) => const []);
 /// Onglets des autres appareils (via la synchronisation).
 final remoteTabsProvider = StateProvider<List<Map<String, String>>>((ref) => const []);
+
+
+final appUpdateProvider = FutureProvider<StrasseUpdateInfo>((ref) {
+  return StrasseUpdateService.check();
+});
