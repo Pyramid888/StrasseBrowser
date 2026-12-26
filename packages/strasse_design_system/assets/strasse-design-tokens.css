@@ -6,6 +6,8 @@
 :root,
 [data-strasse-profile="strasse"] {
   color-scheme: light;
+  --sd-font-family: system-ui, sans-serif;
+  --sd-icon-treatment: soft-rounded;
   --sd-accent: #167f78;
   --sd-accent-secondary: #397eac;
   --sd-on-accent: #ffffff;
@@ -55,6 +57,8 @@
   --sd-blur: 0px;
 }
 [data-strasse-profile="oneui"] {
+  --sd-font-family: system-ui, sans-serif;
+  --sd-icon-treatment: soft-rounded;
   --sd-accent: #3977d5;
   --sd-accent-secondary: #668bc8;
   --sd-canvas: #f2f3f6;
@@ -91,6 +95,8 @@
   --sd-blur: 18px;
 }
 [data-strasse-profile="ios"] {
+  --sd-font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  --sd-icon-treatment: outline;
   --sd-accent: #007aff;
   --sd-accent-secondary: #5e5ce6;
   --sd-canvas: #f2f2f7;
@@ -127,6 +133,8 @@
   --sd-blur: 24px;
 }
 [data-strasse-profile="material"] {
+  --sd-font-family: Roboto, Arial, sans-serif;
+  --sd-icon-treatment: duotone;
   --sd-accent: #1a73e8;
   --sd-accent-secondary: #526da8;
   --sd-canvas: #f8f9ff;
@@ -162,6 +170,8 @@
   --sd-panel-elevation: 2;
 }
 [data-strasse-profile="fluent"] {
+  --sd-font-family: "Segoe UI", Arial, sans-serif;
+  --sd-icon-treatment: fluent;
   --sd-accent: #0078d4;
   --sd-accent-secondary: #4f6bed;
   --sd-canvas: #f3f5f7;
@@ -198,6 +208,8 @@
   --sd-blur: 14px;
 }
 [data-strasse-profile="retro"] {
+  --sd-font-family: "Helvetica Neue", "Segoe UI", sans-serif;
+  --sd-icon-treatment: skeuomorphic;
   --sd-accent: #2676b8;
   --sd-accent-secondary: #5d87ab;
   --sd-canvas: #e2eaf2;
@@ -231,6 +243,24 @@
   --sd-panel-radius: 7px;
   --sd-panel-elevation: 3;
 }
+
+[data-strasse-profile="oneui"][data-strasse-target="desktop"] {
+  --sd-font-family: "Segoe UI", Arial, sans-serif;
+}
+[data-strasse-profile="material"][data-strasse-target="desktop"] {
+  --sd-font-family: Arial, sans-serif;
+  --sd-icon-treatment: rounded-filled;
+}
+[data-strasse-profile="fluent"][data-strasse-target="mobile"] {
+  --sd-font-family: system-ui, sans-serif;
+}
+[data-strasse-profile="retro"][data-strasse-target="mobile"] {
+  --sd-font-family: "Helvetica Neue", Arial, sans-serif;
+}
+[data-strasse-profile="retro"][data-strasse-target="desktop"] {
+  --sd-font-family: "Segoe UI", Tahoma, sans-serif;
+}
+
 /* Viewport adaptation remains generic: no application-specific selectors. */
 [data-strasse-target="mobile"] {
   --sd-content-inset: 20px;
