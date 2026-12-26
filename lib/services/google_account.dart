@@ -19,19 +19,12 @@ class GoogleAccountSession {
 }
 
 class GoogleAccountService {
-  static const androidClientId =
-      '340611064076-ci9avbhuo1e9hnlvf81tb82vgqb62qih.apps.googleusercontent.com';
-  static const iosClientId =
-      '340611064076-de7q3lmda3vge5iahk0eireigj1u4adm.apps.googleusercontent.com';
-  static const webClientId =
-      '340611064076-dsfatlrk49h0nl22nu166t39uh567hg5.apps.googleusercontent.com';
-  static const windowsClientId =
-      '340611064076-83mhp1vgl33hrohe8kjr66qim3t3179b.apps.googleusercontent.com';
+  static const androidClientId = GoogleOAuthConfig.androidClientId;
+  static const iosClientId = GoogleOAuthConfig.iosClientId;
+  static const webClientId = GoogleOAuthConfig.webClientId;
+  static const windowsClientId = GoogleOAuthConfig.windowsClientId;
 
-  static const driveScope = 'https://www.googleapis.com/auth/drive.appdata';
-  static const _refreshTokenKey = 'google_drive_refresh_token';
-  static const _secureStorage = FlutterSecureStorage();
-  static final http.Client _http = http.Client();
+  static const driveScope = GoogleOAuthConfig.driveScope;
   static Future<void>? _mobileInitialization;
 
   static Future<void> _initializeMobile() {
