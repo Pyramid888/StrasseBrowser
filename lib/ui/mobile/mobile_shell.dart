@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart' hide Text;
+import '../../core/internal_routes.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,6 +15,7 @@ import '../shared/actions.dart';
 import '../shared/common.dart';
 import '../shared/feature_panels.dart';
 import '../shared/home_view.dart';
+import '../shared/internal_page.dart';
 import '../shared/banners.dart';
 import 'mobile_actions.dart';
 import '../../services/i18n.dart';
@@ -242,6 +244,13 @@ class _MobileShellState extends ConsumerState<MobileShell> {
 
   Widget _pane(TabState tab) {
     if (tab.showHome) return HomeView(desktop: false, onSearch: _startEdit, key: ValueKey('home-${tab.id}-${tab.isSecret}'));
+    if (isStrasseInternalUrl(tab.url)) {
+      return StrasseInternalPage(
+        page: strasseInternalPage(tab.url)!,
+        desktop: false,
+        key: ValueKey('strasse-page-${tab.id}-${tab.url}'),
+      );
+    }
     if (tab.sleeping) {
       return Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
