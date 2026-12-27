@@ -267,6 +267,20 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
                 (value) => value.copyWith(showBookmarksBar: !s.showBookmarksBar),
               );
           break;
+        case 'toggleSidebar':
+          ref.read(settingsProvider.notifier).update(
+                (value) => value.copyWith(showSidebar: !s.showSidebar),
+              );
+          break;
+        case 'customizeToolbar':
+          showPanel(
+            context,
+            tr('Personnaliser la barre d’outils'),
+            const ToolbarEditorPage(desktop: true),
+            width: 660,
+            height: 660,
+          );
+          break;
         case 'settings':
           unawaited(
             showPanel(
@@ -507,6 +521,7 @@ class _SafariDesktopMenuBar extends StatelessWidget {
     ('Safari', [
       ('About StrasseBrowser', 'about'),
       ('Settings…', 'settings'),
+      ('Safari Extensions…', 'extensions'),
       ('Hide StrasseBrowser', 'minimize'),
       ('Quit StrasseBrowser', 'quit'),
     ]),
@@ -523,7 +538,9 @@ class _SafariDesktopMenuBar extends StatelessWidget {
       ('Reload Page', 'reload'),
       ('Zoom In', 'zoomIn'),
       ('Zoom Out', 'zoomOut'),
+      ('Show / Hide Sidebar', 'toggleSidebar'),
       ('Show / Hide Favorites Bar', 'toggleBookmarks'),
+      ('Customize Toolbar…', 'customizeToolbar'),
     ]),
     ('History', [
       ('Show All History', 'history'),
