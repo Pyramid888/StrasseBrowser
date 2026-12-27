@@ -427,3 +427,15 @@ Implementation mapping:
 - compact hides the standalone tab strip and moves the tabs into the toolbar row beside Smart Search.
 - The macOS Liquid Glass material setting remains independent of this layout setting.
 - Safari vertical tabs are a later, separately version-gated behavior (macOS 27.3 or later); they are not treated as the default Tahoe or Sequoia layout.
+
+
+## Safari macOS Start Page — screenshot-driven implementation
+
+| Region | Screenshot / documentation | StrasseBrowser behavior |
+|---|---|---|
+| Favorites grid | https://imgix-blog.setapp.com/safari-sidebar-reading-list.webp?auto=format&ixlib=php-3.3.1&q=75 | Displays actual root-level bookmarks, site favicons and bookmark titles; no invented default sites |
+| Frequently Visited | https://support.apple.com/guide/safari/customize-your-safari-settings/ibrw01514823/mac | Displays the most frequently occurring hosts in the locally stored browsing history |
+| Privacy Report | https://support.apple.com/guide/safari/view-who-was-blocked-from-tracking-you-ibrw9f7d6a75/mac | Uses actual tracker-blocking statistics from the StrasseBrowser protection service |
+| Customize Start Page | https://support.apple.com/guide/safari/customize-your-safari-settings/ibrw01514823/mac | Independent switches show/hide Favorites, Frequently Visited and Privacy Report |
+
+The Safari desktop Start Page no longer renders the StrasseGlyph logo or the old purple Firefox-like landing page. It uses Safari-like section headings, square favicon tiles, native spacing, and only displays user-derived favorites/history and real privacy statistics. Missing data produces a genuine empty state; it does not fabricate site suggestions or iCloud tabs.
