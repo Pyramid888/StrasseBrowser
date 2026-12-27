@@ -240,3 +240,109 @@ The Safari theme registry now treats the default iOS/macOS profile as the classi
 | Internet Explorer Internet Options dialog | https://docs.oracle.com/cd/E91258_01/PDF/8.0.0.0.0/grc8.0_ig_1ed.pdf#page=147 | Seven-tab legacy Internet Options window and Website Data Settings |
 | Internet Explorer 8 Security tab | https://www.smtb.jp/business/dc/web/help/pcsecurity/Windowsvista_ie8.pdf#page=1 | Tools menu and classic Internet Options dialog with Security zones |
 | Safari macOS settings panes | https://support.apple.com/en-euro/guide/safari/ibrwcd8bc28e/27.0/mac/27 | Official pane inventory: General, Tabs, AutoFill, Search, Security, Privacy, Websites, Profiles, Extensions and Advanced |
+
+
+## Additional capture pass — 2026-12-27
+
+This pass adds references discovered by searching for individual screens rather than broad browser overview pages. Keep every item attached to its platform and generation. Where the source does not identify a precise build, the version is explicitly marked unverified.
+
+### Safari iPhone — classic generation (iOS 16–18; keep separate from Liquid Glass)
+
+| Screen | Screenshot / source | What to reproduce |
+|---|---|---|
+| Classic bottom toolbar and page | https://manuals.plus/wp-content/uploads/2022/11/Apple-iPhone-6-Set-up-Gmail-User-Manual.pdf#page=63 | Unified address/search field, bottom Back/Forward/Share/Bookmarks/Tabs order; historical guide, older iOS generation |
+| Start Page customization | https://www.slashgear.com/img/gallery/6-safari-features-on-iphone-you-should-be-using/change-how-safari-looks-1727628674.jpg | Start Page switches, Favorites, Suggestions, Privacy Report, Reading List, iCloud Tabs, Recently Closed Tabs, background image |
+| iOS 18 reference comparison | https://www.macrumors.com/2025/06/10/apple-ios-26-safari-design/ | Explicit iOS 18 screenshot compared against iOS 26; use only the iOS 18 side for the classic profile |
+| iOS 18 settings / old toolbar layout | https://www.tomsguide.com/phones/iphones/ios-26-safari-lets-you-pick-your-own-tab-design-heres-how-to-do-it | Explicit comparison of previous iOS 18 toolbar and iOS 26 variants; version-labelled editorial reference |
+| Apple Safari iPhone user guide | https://support.apple.com/guide/iphone/get-started-with-safari-iph7384445c6/27/ios/27 | Current feature inventory for bookmarks, tab groups, page actions and private browsing; not a classic visual reference |
+
+**Classic profile boundary:** opaque or lightly tinted toolbar surfaces; legacy bottom toolbar and its five-control order; classic tab overview; no Liquid Glass material, floating glass capsules, or iOS 26 compact layout. The iOS 26/27 screenshots must never be used to style this profile.
+
+### Safari iPhone — Liquid Glass generation (iOS 26–27; separate profile variant)
+
+| Screen | Screenshot / source | What to reproduce |
+|---|---|---|
+| iOS 26 settings: Compact / Bottom / Top | https://cdn.mgig.fr/2025/06/mg-0db9383d-w3018-w828-w2600-w1300.jpg | Actual Settings > Apps > Safari > Tabs page, with three independent layout choices |
+| Safari settings navigation | https://img.netzwelt.de/dw1200_dh900_sw0_sh0_sx0_sy0_sr4x3_nu2/picture/original/2025/09/ios-26-safari-suchleiste-einstellen-445416.jpg | Settings app > Apps > Safari path and tab-layout option |
+| Compact toolbar and collapse behavior | https://9to5mac.com/2025/09/15/iphone-ios-26-safari-new-compact-design/ | Floating compact URL field, back control, overflow menu, scroll-collapse and restore behavior |
+| Three tab layouts | https://www.idownloadblog.com/2025/06/12/ios-26-safari-tab-bar-designs/ | Compact, Top and Bottom variants shown side-by-side |
+| Liquid Glass material and tab overview | https://www.macrumors.com/guide/ios-26-safari-features/ | Translucent URL field, buttons, tab overview and compact behavior |
+| Official tab layout choices | https://support.apple.com/en-euro/guide/iphone/ipha9ffea1a3/26/ios/26 | Apple documentation of Compact, Bottom and Top, with the settings path |
+| iOS 26 Safari behavior | https://www.tomsguide.com/phones/iphones/ios-26-safari-lets-you-pick-your-own-tab-design-heres-how-to-do-it | Page actions, Reader, text size, tab layouts and toolbar collapse |
+
+**Liquid Glass profile boundary:** translucent materials, background sampling, floating compact controls, contextual overflow actions and scroll-dependent collapse belong only to this variant. The three iOS 26 tab layouts are options within Liquid Glass; they are not the same thing as the classic iOS 18 design.
+
+### Safari macOS — desktop window, toolbar and complete Settings
+
+| Screen | Screenshot / source | What to reproduce |
+|---|---|---|
+| macOS Tahoe Settings window | https://cn.rockstarsfrommars.net/images/PDFs/macOS_Tahoe_Combo.pdf#page=56 | Safari app menu and complete Settings toolbar with General, Tabs, AutoFill, Passwords, Search, Security, Privacy, Websites, Profiles, Extensions and Advanced |
+| Safari settings categories | https://support.apple.com/guide/safari/change-safari-settings/27.0/mac/27 | Exact category inventory and settings responsibilities |
+| Safari window and Smart Search | https://support.apple.com/guide/mac-help/browse-the-web-mchlgtd_web01/mac | Toolbar, Smart Search, sidebar, tab groups, bookmarks, history and Reader |
+| Toolbar customization | https://support.apple.com/en-euro/guide/safari/ibrw1012/26.0/mac/26 | Favorites bar, status bar, draggable toolbar items and Separate/Compact tab bar |
+| Safari Settings > Start Page | https://support.apple.com/guide/safari/customize-your-safari-settings-ibrw01514823/mac | Start Page toggles, Favorites and Privacy Report configuration |
+| Safari Windows legacy menu | https://helpdesk.commonwealthu.edu/TDClient/66/Portal/Shared/FileOpen?AttachmentID=e244ff06-b9b0-4f56-944f-49c39401a4f1&IsInline=0&ItemComponent=26&ItemID=20442#page=11 | Historical Safari for Windows menu structure only; not a reference for modern macOS Safari |
+
+**Windows imitation rule:** when the iOS profile is selected on Windows, use the macOS Safari visual grammar inside the StrasseBrowser window (traffic-light controls, Safari-style menu row, Mac-like tab strip, toolbar and settings panes). This is a visual theme only: it does not install Apple's Safari or WebKit and does not change the underlying browser engine.
+
+### Samsung Internet — Android
+
+| Screen | Screenshot / source | What to reproduce |
+|---|---|---|
+| Main menu and tab manager | https://pic.clubic.com/7a029ab72133565/1200x1200/smart/samsung-internet-browser-personnalisation.png | Action grid, menu spacing, tab overview, Secret Mode entry |
+| Current official feature gallery | https://www.samsung.com/us/support/answer/ANS10001594/ | Home, settings, bookmarks, folders, syncing, QR, Read Aloud and Secret Mode |
+| Secret Mode settings | https://www.samsung.com/us/support/answer/ANS10010475/ | Personal browsing data, password, screenshots, anti-tracking and active-state indicator |
+| Tab groups | https://www.samsung.com/us/support/answer/ANS10012961/ | Tab icon, create group, group color, group selection and Secret Mode switch |
+| Older tab layouts | https://www.samsung.com/uk/support/mobile-devices/using-the-samsung-internet-app/ | List, Stack and Grid layouts; retain as older-version evidence |
+| Desktop Windows page | https://st.quantrimang.com/photos/image/2025/11/14/dung-samsung-internet-tren-pc-windows-1.jpg | Desktop tab strip, browser toolbar and new-tab layout; version/availability must be verified before implementation |
+
+### Chrome — Android and Windows
+
+| Platform / screen | Screenshot / source | What to reproduce |
+|---|---|---|
+| Android Material 3 Expressive menu and tab grid | https://cdn2.fptshop.com.vn/unsafe/chrome_cho_android_chinh_thuc_nhan_giao_dien_m3_expressive_moi_1_255ac39bf5.jpg | Circular menu action row, overflow menu grouping, tab cards and groups |
+| Android downloaded files | https://support.google.com/chrome/answer/95759?co=GENIE.Platform%3DAndroid&hl=en-GB | Downloads entry point and Android file handoff |
+| Desktop New Tab page | https://www.ciscolive.com/c/dam/r/ciscolive/apjc/docs/2024/pdf/BRKSEC-2176.pdf#page=31 | Tab strip, omnibox, navigation, profile, menu, bookmarks row, shortcut grid and Customize Chrome |
+| Desktop side panel | https://support.google.com/chrome/answer/13156494 | Bookmarks, Reading List, History, Lens, resize and side placement |
+| Desktop Settings refresh (Canary only) | https://windowsreport.com/hands-on-chrome-tests-a-settings-redesign-that-moves-familiar-options/ | Experimental 2026 Settings navigation; do not treat as stable Chrome until released |
+
+### Microsoft Edge — Android and Windows
+
+| Platform / screen | Screenshot / source | What to reproduce |
+|---|---|---|
+| Android home, menu and Settings | https://pic.clubic.com/dc8e40cc2277660/2500x1852/smart/edge-onglets-android.png | Bottom menu launcher, quick actions and settings category list |
+| Android menu customization | https://otechworld.com/wp-content/uploads/2024/05/Open-Microsoft-Edge-Settings-on-Android.png | Home, bottom toolbar, action sheet and Settings entry |
+| Windows Appearance settings | https://gearupwindows.com/wp-content/uploads/2022/12/Edge-Settings-Appearance-Show-sidebar.png | Left settings navigation, toolbar controls, favorites bar and sidebar |
+| Windows appearance behavior | https://support.microsoft.com/en-us/edge/visual-changes-to-microsoft-edge | Official appearance options, toolbar buttons and zoom |
+| Favorites bar | https://support.microsoft.com/en-us/edge/see-your-favorites-bar-in-microsoft-edge | Always / Never / New Tabs only visibility states |
+| Vertical tabs | https://www.microsoft.com/en-us/edge/features/vertical-tabs | Dedicated vertical-tab presentation |
+
+### Safari iOS 6 and Internet Explorer 8 — historical profiles
+
+| Browser / screen | Screenshot / source | What to reproduce |
+|---|---|---|
+| Safari iOS 6 toolbar and tabs | https://cdsassets.apple.com/live/6GJYWVAV/user/ma1658_iphone_ios6_user_guide.pdf#page=55 | Address field, Reader, Reading List, bookmarks, tabs and landscape full-screen behavior |
+| Safari iOS 6 contemporary UI | https://www.macworld.com/article/219156/hands-on-with-ios-6-safari.html | Period-correct button geometry, blue toolbar, gradients and tab behavior |
+| Internet Explorer 8 Tools menu | https://it.mercer.edu/images/ie8_internetoptions.PNG | Tools dropdown and Internet Options command |
+| Internet Explorer 8 Aero window | https://windows-cdn.softpedia.com/screenshots/Internet-Explorer-8_8.png | Aero frame, address/search area, command bar and status bar |
+| Internet Explorer 8 View menu | https://windows-cdn.softpedia.com/screenshots/Internet-Explorer-8_7.png | Visibility toggles for Menu, Favorites, Command and Status bars |
+| Internet Explorer 8 customization | https://blogs.windows.com/windowsexperience/2008/08/29/customize-ie8-beta-2-to-fit-your-needs/ | Contemporary Microsoft toolbar customization reference |
+
+## Implementation notes — Safari desktop on Windows
+
+The desktop iOS profile now has a distinct macOS-like window treatment rather than using the standard Windows caption controls:
+
+- Red, yellow and green traffic-light controls invoke close, minimize and maximize/restore.
+- A Safari-style application menu row exposes working commands for new tab, private tab, close tab, find, reload, zoom, history, favorites, downloads, reopen closed tab and next tab.
+- The active desktop tab uses the Safari-like integrated tab treatment; generic rounded Windows tab cards are not used in this profile.
+- These controls are composed from StrasseBrowser widgets and native window actions; no Apple application binary or proprietary Safari artwork is included.
+
+This is a visual compatibility layer. Web content is still rendered by the configured StrasseBrowser engine. The UI must not claim to be Apple's signed Safari application.
+
+## Reference provenance and version discipline
+
+- Prefer Apple, Google, Samsung and Microsoft documentation for supported behavior and settings inventories.
+- Use editorial screenshots to inspect pixel-level geometry, but retain the article's platform/version context.
+- A screenshot from an older OS may document a shared feature, but it must not set the visual appearance of a newer profile.
+- Canary, beta, leak and unreleased UI screenshots are explicitly experimental references.
+- Never infer a missing screen from a single screenshot. Search for that screen separately or label the surface as not yet visually verified.
