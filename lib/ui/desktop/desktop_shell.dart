@@ -247,6 +247,9 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
         case 'internetOptions':
           unawaited(nb.loadUrl('strasse://settings'));
           break;
+        case 'about':
+          unawaited(nb.loadUrl('strasse://about'));
+          break;
         case 'toggleFavorites':
           ref.read(settingsProvider.notifier).update(
                 (value) => value.copyWith(showBookmarksBar: !s.showBookmarksBar),
@@ -584,11 +587,10 @@ class _IE8DesktopMenuBar extends StatelessWidget {
       ('New Tab', 'newTab'),
       ('Close Tab', 'closeTab'),
       ('Reopen Last Closed Tab', 'reopenTab'),
-      ('Save As…', 'downloads'),
+      ('Save As PDF…', 'pdf'),
     ]),
     ('Edit', [
       ('Find on This Page', 'find'),
-      ('Select All', 'find'),
     ]),
     ('View', [
       ('Zoom In', 'zoomIn'),
