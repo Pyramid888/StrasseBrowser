@@ -399,16 +399,33 @@ class StrasseThemesPage extends ConsumerWidget {
         const SizedBox(height: 18),
         if (current == 'ios') ...[
           Card(
+            clipBehavior: Clip.antiAlias,
             child: SwitchListTile(
-              secondary: const Icon(Icons.blur_on_rounded),
-              title: const Text('Liquid Glass'),
+              secondary: const Icon(Icons.phone_iphone_rounded),
+              title: const Text('Liquid Glass — iPhone et iPad'),
               subtitle: const Text(
-                'Désactivé par défaut : conserve le Safari classique (iOS 16, 17 et 18). '
-                'Activez cette option pour le matériau translucide, les commandes flottantes '
-                'et les effets Liquid Glass de Safari (iOS 26 et 27).',
+                'Désactivé par défaut : Safari classique (iOS 16 à 18). '
+                'Activé : présentation Liquid Glass d’iOS 26 et 27. '
+                'Ce choix est indépendant de la version ordinateur.',
               ),
               value: settings.b('safariLiquidGlass', false),
               onChanged: (value) => notifier.put('safariLiquidGlass', value),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: SwitchListTile(
+              secondary: const Icon(Icons.desktop_mac_rounded),
+              title: const Text('Liquid Glass — macOS et ordinateur'),
+              subtitle: const Text(
+                'Désactivé par défaut : Safari classique de macOS Sequoia 15. '
+                'Activé : barre d’outils flottante, onglets arrondis et surfaces '
+                'translucides de macOS Tahoe 26 et Golden Gate 27. '
+                'Le réglage mobile reste inchangé.',
+              ),
+              value: settings.b('safariMacLiquidGlass', false),
+              onChanged: (value) => notifier.put('safariMacLiquidGlass', value),
             ),
           ),
           const SizedBox(height: 10),
