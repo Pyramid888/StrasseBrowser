@@ -74,12 +74,28 @@ class StrasseDesignSystem {
     String profileId = 'strasse',
     required Brightness brightness,
     required DesignTarget target,
+    bool safariLiquidGlass = false,
   }) {
     final selected = profile(profileId);
+    var viewport = selected.viewportFor(target);
+    if (selected.id == 'ios' && safariLiquidGlass) {
+      viewport = viewport.copyWith(
+        surfaceTreatment: target == DesignTarget.desktop
+            ? SurfaceTreatment.translucent
+            : SurfaceTreatment.liquid,
+        overlayOpacity: target == DesignTarget.mobile ? 0.82 : 0.88,
+        blurSigma: target == DesignTarget.mobile
+            ? 24
+            : target == DesignTarget.tablet
+                ? 20
+                : 16,
+        usesFloatingControls: target != DesignTarget.desktop,
+      );
+    }
     return StrasseDesignTheme(
       profile: selected,
       palette: selected.paletteFor(brightness),
-      viewport: selected.viewportFor(target),
+      viewport: viewport,
       target: target,
       brightness: brightness,
     );
@@ -91,6 +107,7 @@ class StrasseDesignSystem {
     required DesignTarget target,
     bool highContrast = false,
     bool amoled = false,
+    bool safariLiquidGlass = false,
   }) {
     final tokens = tokensFor(
       profileId: profileId,
@@ -98,6 +115,7 @@ class StrasseDesignSystem {
       target: target,
       amoled: amoled,
       highContrast: highContrast,
+      safariLiquidGlass: safariLiquidGlass,
     );
     final profile = tokens.profile;
     final palette = tokens.palette;
@@ -287,11 +305,13 @@ class StrasseDesignSystem {
     required DesignTarget target,
     bool highContrast = false,
     bool amoled = false,
+    bool safariLiquidGlass = false,
   }) {
     final base = tokens(
       profileId: profileId,
       brightness: brightness,
       target: target,
+      safariLiquidGlass: safariLiquidGlass,
     );
     var palette = base.palette;
     if (amoled && brightness == Brightness.dark) {
