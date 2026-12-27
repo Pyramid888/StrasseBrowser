@@ -172,3 +172,22 @@ The comparison checklist for each future visual review is:
 8. focus, hover, pressed, selected and disabled states;
 9. animation duration and easing;
 10. dark-mode surfaces, borders and contrast.
+
+
+## Visual reference catalogue
+
+The expanded screenshot/source inventory is maintained in [browser-visual-reference-catalogue.md](browser-visual-reference-catalogue.md). It separates phone, tablet and desktop evidence and records which UI states are actually visible in each source. Do not treat a vendor feature page as proof of a particular release's exact pixel geometry.
+
+## Source-grounded implementation constraints
+
+These constraints were added after reviewing vendor support material and actual interface captures:
+
+- **Samsung Internet mobile:** preserve the browser's distinct top address/page region and lower action toolbar; menu customization is a first-class screen; tab overview must support the documented grid/list/stack presentation variants; Secret mode needs a visibly distinct active state. Desktop is a separate frame with horizontal tabs and a wide new-tab dashboard.
+- **Safari mobile:** the address/tab presentation is a mode-dependent layout, not a single hard-coded bar. Start Page, tab overview, tab groups, private browsing and the Page menu are separate states. macOS uses a real sidebar and a desktop toolbar rather than a scaled phone menu.
+- **Chrome Android:** address-bar position and bottom toolbar are separate settings. The tab grid, tab groups, Incognito state, overflow menu, and site settings each need their own component composition. Desktop tab search and tab-strip presentation remain desktop-only.
+- **Edge mobile:** keep the bottom action surface, numbered tab entry point, InPrivate state and Collections drawer distinct. Desktop vertical tabs, sidebar and split-screen are independent window-level layouts, not mobile menu variants.
+- **Retro profile:** Safari iOS 6 mobile and IE8 Aero desktop are intentionally different historical systems. Do not apply Aero glass to the iOS layout or iOS 6 bevels to the Windows frame. The available Apple iOS 6 manual documents the Safari controls; IE8 desktop sources document the browser frame and command bar.
+
+## Acceptance criteria for visual implementation
+
+A profile is not accepted based on palette similarity alone. The target must reproduce the source-specific component order, geometry, density, icon treatment, toolbar location, menu shape, tab overview, and distinct settings/navigation states. Every implementation screenshot should be recorded with profile ID, platform, viewport dimensions, brightness, and reference source. Unsupported or unverified screens must remain explicitly unverified rather than being presented as exact replicas.
