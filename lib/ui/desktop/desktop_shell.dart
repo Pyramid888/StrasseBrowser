@@ -202,10 +202,8 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
       'desktopCompactMode',
       design?.viewport.usesCompactChrome ?? false,
     );
-    final profileId = design?.profile.id ?? 'strasse';
-    final safariDesktop = profileId == 'ios';
-    final edgeDesktop = profileId == 'fluent';
-    final retroDesktop = profileId == 'retro';
+    final safariDesktop = design?.profile.id == 'ios';
+    final retroDesktop = design?.profile.id == 'retro';
     final safariCompactTabs = safariDesktop &&
         s.str('safariMacTabLayout', 'separate') == 'compact';
     final appMode = tab?.appMode ?? false;
@@ -1496,16 +1494,18 @@ class _NavBar extends ConsumerWidget {
     final dls = ref.watch(downloadsProvider);
     final dlActive = dls.any((d) => d.isActive);
     final prog = ref.read(downloadsProvider.notifier).globalProgress;
-    final ids = s
-        .list('desktopToolbar', kDefaultToolbarDesktop)
-        .where(kActions.containsKey)
-        .where((id) => !{'ios', 'retro'}.contains(design?.profile.id) || id != 'menu')
-        .toList();
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
     final design = theme.extension<StrasseDesignTheme>();
     final viewport = design?.viewport;
     final palette = design?.palette;
+    final retroDesktop = design?.profile.id == 'retro';
+    final edgeDesktop = design?.profile.id == 'fluent';
+    final ids = s
+        .list('desktopToolbar', kDefaultToolbarDesktop)
+        .where(kActions.containsKey)
+        .where((id) => !{'ios', 'retro'}.contains(design?.profile.id) || id != 'menu')
+        .toList();
     final page = tab != null && !tab.showHome;
     final updateAvailable = ref.watch(appUpdateProvider).valueOrNull?.updateAvailable == true;
 
@@ -1676,11 +1676,41 @@ class _NavBar extends ConsumerWidget {
     final safariDesktop = design?.profile.id == 'ios';
     final glass = safariDesktop &&
         viewport?.surfaceTreatment == SurfaceTreatment.liquid;
+    final fluentAcrylic = edgeDesktop &&
+        viewport?.surfaceTreatment == SurfaceTreatment.acrylic;
     final navBar = Container(
       height: viewport?.toolbarHeight ?? (compact ? 42 : 50),
-      color: glass
-          ? (palette?.toolbar ?? cs.surface).withOpacity(0.52)
-          : (palette?.toolbar ?? cs.surface),
+      decoration: retroDesktop
+          ? const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Color(0xFFF8FBFE),
+                  Color(0xFFDCE8F3),
+                  Color(0xFFC0D3E5),
+                ],
+              ),
+              border: Border(
+                top: BorderSide(color: Colors.white),
+                bottom: BorderSide(color: Color(0xFF8DA8C0)),
+              ),
+            )
+          : BoxDecoration(
+              color: glass
+                  ? (palette?.toolbar ?? cs.surface).withOpacity(0.52)
+                  : fluentAcrylic
+                      ? (palette?.toolbar ?? cs.surface).withOpacity(0.82)
+                      : (palette?.toolbar ?? cs.surface),
+              border: fluentAcrylic
+                  ? Border(
+                      bottom: BorderSide(
+                        color: (palette?.border ?? cs.outlineVariant)
+                            .withOpacity(0.38),
+                      ),
+                    )
+                  : null,
+            ),
       padding: EdgeInsets.symmetric(horizontal: compact ? 5 : 8),
       child: Row(children: [
         for (final i in left) nav(i),
@@ -1744,6 +1774,14 @@ class _NavBar extends ConsumerWidget {
         ),
       ]),
     );
+    if (fluentAcrylic) {
+      return ClipRect(
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+          child: navBar,
+        ),
+      );
+    }
     return _safariGlassSurface(context, navBar);
   }
 }
@@ -1928,6 +1966,7 @@ class _AwesomeBarState extends ConsumerState<_AwesomeBar> {
     final viewport = design?.viewport;
     final palette = design?.palette;
     final safariDesktop = design?.profile.id == 'ios';
+    final retroDesktop = design?.profile.id == 'retro';
     final safariGlass = safariDesktop &&
         viewport?.surfaceTreatment == SurfaceTreatment.liquid;
     final blocked = tab?.blockedCount ?? 0;
@@ -1944,29 +1983,52 @@ class _AwesomeBarState extends ConsumerState<_AwesomeBar> {
       child: Container(
         height: viewport?.searchFieldHeight ?? (widget.compact ? 32 : 40),
         decoration: BoxDecoration(
-          color: safariGlass
-              ? (palette?.surface ?? cs.surface).withOpacity(0.70)
-              : (palette?.surfaceSunken ?? cs.surfaceContainerHighest),
+          color: retroDesktop
+              ? const Color(0xFFEAF2FA)
+              : safariGlass
+                  ? (palette?.surface ?? cs.surface).withOpacity(0.70)
+                  : (palette?.surfaceSunken ?? cs.surfaceContainerHighest),
+          gradient: retroDesktop
+              ? const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color(0xFFF9FCFF),
+                    Color(0xFFEAF2FA),
+                    Color(0xFFC9D9E8),
+                  ],
+                )
+              : null,
           borderRadius: BorderRadius.circular(
-            safariDesktop ? (safariGlass ? 24 : 8) : (viewport?.searchFieldRadius ?? 21),
+            retroDesktop ? 3 : safariDesktop ? (safariGlass ? 24 : 8) : (viewport?.searchFieldRadius ?? 21),
           ),
           border: Border.all(
-            color: _focus.hasFocus
-                ? cs.primary
-                : (safariGlass
-                    ? Colors.white.withOpacity(0.42)
-                    : cs.outlineVariant.withOpacity(0.55)),
+            color: retroDesktop
+                ? const Color(0xFF7898B4)
+                : _focus.hasFocus
+                    ? cs.primary
+                    : (safariGlass
+                        ? Colors.white.withOpacity(0.42)
+                        : cs.outlineVariant.withOpacity(0.55)),
             width: _focus.hasFocus ? 1.5 : 0.8,
           ),
-          boxShadow: safariGlass
+          boxShadow: retroDesktop
               ? [
                   BoxShadow(
-                    color: Colors.black.withOpacity(dark ? 0.16 : 0.07),
-                    blurRadius: 16,
+                    color: Colors.black.withOpacity(0.15),
+                    blurRadius: 2,
                     offset: const Offset(0, 2),
                   ),
                 ]
-              : null,
+              : safariGlass
+                  ? [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(dark ? 0.16 : 0.07),
+                        blurRadius: 16,
+                        offset: const Offset(0, 2),
+                      ),
+                    ]
+                  : null,
         ),
         child: Row(children: [
           const SizedBox(width: 4),
