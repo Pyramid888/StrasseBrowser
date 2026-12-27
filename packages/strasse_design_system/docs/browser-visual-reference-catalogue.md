@@ -346,3 +346,60 @@ This is a visual compatibility layer. Web content is still rendered by the confi
 - A screenshot from an older OS may document a shared feature, but it must not set the visual appearance of a newer profile.
 - Canary, beta, leak and unreleased UI screenshots are explicitly experimental references.
 - Never infer a missing screen from a single screenshot. Search for that screen separately or label the surface as not yet visually verified.
+
+
+## macOS Safari reference expansion — classic versus Liquid Glass
+
+The desktop Safari profile is split into two independently selectable visual generations. The same source must not be used to style both.
+
+### Classic macOS Safari — macOS Sequoia 15 and earlier
+
+Use these as the default desktop reference set. The design is solid/opaque, with a conventional toolbar and a separate or compact tab row; it does not use Tahoe's floating translucent toolbar.
+
+| Surface | Screenshot / documentation | Evidence and implementation notes |
+|---|---|---|
+| Full Safari window, classic tab/toolbar geometry | https://www.macrumors.com/2024/06/11/macos-sequoia-safari-new-features/ | Sequoia Safari product surface; version-labelled |
+| Classic window, Favorites and tab groups | https://support.apple.com/guide/mac-help/browse-the-web-mchlgtd_web01/mac | Apple guide: Smart Search field, sidebar, tab groups, bookmarks, Reader and history |
+| Toolbar item arrangement | https://support.apple.com/guide/safari/customize-the-safari-window-ibrw1012/mac | Favorites bar, status bar, draggable toolbar items and Separate/Compact tab bar |
+| General Settings pane | https://support.apple.com/en-gb/guide/safari/ibrw1072/26.0/mac/26 | Homepage, start page, new windows/tabs, download folder and history retention |
+| Complete Settings categories | https://support.apple.com/guide/safari/change-safari-settings/27.0/mac/27 | General, Tabs, AutoFill, Passwords, Search, Security, Privacy, Websites, Profiles, Extensions, Advanced |
+| Historical Safari Preferences menu | https://www.ia.org.hk/en/infocenter/forms/files/Online_Portal_Userguide_individual_September_2024.pdf#page=46 | Safari menu, Preferences entry and Advanced pane; period-correct menu labels |
+| Advanced Settings pane | https://cdn.cleanmymac.com/blog_articles/October2025/Advanced%20settings%20in%20Safari.png | Smart Search full URL, accessibility, tracking, cookies, Reading List, style sheet, encoding and proxy controls |
+
+Classic visual rules: use opaque light/dark toolbar surfaces, thin separators, a traditional menu row in the compatibility window, subdued tab backgrounds and no backdrop blur. The toolbar and tabs remain structurally separate in the Separate layout. Use the compact arrangement only as a user-selectable tab-layout option, not as the default visual identity for the entire classic generation.
+
+### Liquid Glass Safari — macOS Tahoe 26
+
+| Surface | Screenshot / documentation | Evidence and implementation notes |
+|---|---|---|
+| Full Safari window with translucent controls | https://cdn.arstechnica.net/wp-content/uploads/2025/09/sequoia-safari.jpeg | Tahoe browser-window screenshot; floating toolbar and translucent Smart Search controls |
+| Sidebar, toolbar and page together | https://cdn.macstories.net/cleanshot-2025-09-03-at-13-49-01-2x-1756921798573.png | Tahoe Safari: refreshed sidebar, rounded window and wallpaper/page bleed-through |
+| Rounded tabs and toolbar behavior | https://9to5mac.com/2025/07/08/macos-tahoe-26-beta-3-makes-tabs-less-confusing/ | Tab design evolution; label beta provenance |
+| Official Safari design description | https://www.apple.com/newsroom/2025/06/macos-tahoe-26-makes-the-mac-more-capable-productive-and-intelligent-than-ever/ | Apple confirms rounded tab design floating in toolbar and refreshed sidebar |
+| Official new-feature guide | https://www.apple.com/au/os/pdf/All_New_Features_macOS_Tahoe_Sept_2025_AU_Final.pdf#page=9 | Apple calls out Liquid Glass toolbar and refreshed sidebar |
+| Tabs preference pane | https://images.macrumors.com/t/C9NWhQee66uZZjeW4yJKIya1gOg%3D/1200x1200/article-new/2026/02/macos-tahoe-26-4-compact.jpg | macOS Tahoe Separate/Compact tab-layout settings and tab title/color checkboxes |
+| Reduced transparency comparison | https://mactlc.com/post/notable-user-interface-ch | Shows the Liquid Glass toolbar and its less transparent accessibility alternative |
+
+Liquid Glass visual rules: rounded tabs float within the top chrome; toolbar controls and the Smart Search field use translucent material with background blur; the website/page remains visually present beneath or around the toolbar; the sidebar is refreshed and subtly tinted. Do not copy iOS bottom-bar geometry onto macOS.
+
+### Liquid Glass refinements — macOS Golden Gate 27
+
+| Surface | Screenshot / documentation | Evidence and implementation notes |
+|---|---|---|
+| Safari window with left sidebar | https://data.mactechnews.de/594649.png | macOS 27 Safari screenshot with sidebar, tab count, iCloud Tabs, Bookmarks and Reading List |
+| Liquid Glass appearance slider | https://data.mactechnews.de/594652.png | macOS 27 Liquid Glass slider concept, clear-to-tinted range |
+| System Liquid Glass refinement | https://www.apple.com/os/macos/ | Apple describes improved refraction/contrast, uniform toolbars, edge-to-edge sidebars and slider |
+| Liquid Glass adjustment explanation | https://9to5mac.com/2026/09/22/macos-27-gives-you-more-control-over-liquid-glass/ | Slider changes transparency across sidebars, toolbars and toolbar buttons |
+| Safari settings panes | https://support.apple.com/en-euro/guide/safari/ibrwcd8bc28e/27.0/mac/27 | Current 27 guide for all Safari Settings categories |
+| Vertical tabs — version gate | https://support.apple.com/guide/safari/customize-the-safari-window-ibrw1012/mac | Apple documents Vertical tabs for macOS 27.3 or later; keep out of the default 27.0 reference set |
+
+Version gate: the global macOS 27 Liquid Glass slider is an operating-system appearance control. StrasseBrowser's per-app switch selects classic versus Liquid Glass; do not describe it as changing the system-wide macOS appearance slider. Vertical tabs are documented as macOS 27.3 or later and should be a separately version-gated layout, not assumed in every macOS 27 installation.
+
+### StrasseBrowser behavior
+
+- safariLiquidGlass controls the iPhone/iPad Safari appearance only.
+- safariMacLiquidGlass controls the desktop macOS Safari appearance only.
+- Both default to false, are stored independently, and sync as independent preferences.
+- Desktop classic starts with solid toolbar surfaces and no blur.
+- Desktop Liquid Glass uses a separate liquid surface token, 28 px backdrop blur, translucent toolbar layers and rounded floating tab surfaces.
+- On Windows, the desktop profile reproduces the macOS Safari visual language but remains StrasseBrowser running its configured rendering engine. It does not install or embed Apple's Safari.
