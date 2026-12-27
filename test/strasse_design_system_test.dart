@@ -94,6 +94,42 @@ void main() {
       expect(glass.profile.id, 'ios');
     });
 
+    test('keeps macOS Safari classic and Liquid Glass independent from iPhone Safari', () {
+      final classicDesktop = StrasseDesignSystem.themeData(
+        profileId: 'ios',
+        brightness: Brightness.light,
+        target: DesignTarget.desktop,
+      ).extension<StrasseDesignTheme>()!;
+      final glassDesktop = StrasseDesignSystem.themeData(
+        profileId: 'ios',
+        brightness: Brightness.light,
+        target: DesignTarget.desktop,
+        safariDesktopLiquidGlass: true,
+      ).extension<StrasseDesignTheme>()!;
+      final mobileGlassOnly = StrasseDesignSystem.themeData(
+        profileId: 'ios',
+        brightness: Brightness.light,
+        target: DesignTarget.desktop,
+        safariLiquidGlass: true,
+      ).extension<StrasseDesignTheme>()!;
+      final mobileClassicOnly = StrasseDesignSystem.themeData(
+        profileId: 'ios',
+        brightness: Brightness.light,
+        target: DesignTarget.mobile,
+        safariDesktopLiquidGlass: true,
+      ).extension<StrasseDesignTheme>()!;
+
+      expect(classicDesktop.viewport.surfaceTreatment, SurfaceTreatment.solid);
+      expect(classicDesktop.viewport.blurSigma, 0);
+      expect(classicDesktop.viewport.usesFloatingControls, isFalse);
+      expect(glassDesktop.viewport.surfaceTreatment, SurfaceTreatment.liquid);
+      expect(glassDesktop.viewport.blurSigma, 28);
+      expect(glassDesktop.viewport.overlayOpacity, 0.72);
+      expect(glassDesktop.viewport.usesFloatingControls, isTrue);
+      expect(mobileGlassOnly.viewport.surfaceTreatment, SurfaceTreatment.solid);
+      expect(mobileClassicOnly.viewport.surfaceTreatment, SurfaceTreatment.solid);
+    });
+
     test('falls back to Strasse for an unknown profile ID', () {
       expect(StrasseDesignSystem.profile('missing').id, 'strasse');
       expect(StrasseDesignSystem.profile('safari').id, 'ios');
