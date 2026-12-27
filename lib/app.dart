@@ -413,15 +413,20 @@ class _ReadyAppState extends ConsumerState<_ReadyApp> with WidgetsBindingObserve
     final preset = kThemePresets[s.str('themePreset', 'default')]?.$2;
     final amoled = s.b('amoled', false);
     final uiTheme = s.str('uiTheme', 'strasse');
-    ThemeData light = strasseUiTheme(
-      Brightness.light,
-      uiTheme,
-      desktop: desktop,
+    final safariLiquidGlass =
+        uiTheme == 'ios' && s.b('safariLiquidGlass', false);
+    ThemeData light = StrasseDesignSystem.themeData(
+      profileId: uiTheme,
+      brightness: Brightness.light,
+      target: desktop ? DesignTarget.desktop : DesignTarget.mobile,
+      safariLiquidGlass: safariLiquidGlass,
     );
-    ThemeData dark = strasseUiTheme(
-      Brightness.dark,
-      uiTheme,
-      desktop: desktop,
+    ThemeData dark = StrasseDesignSystem.themeData(
+      profileId: uiTheme,
+      brightness: Brightness.dark,
+      target: desktop ? DesignTarget.desktop : DesignTarget.mobile,
+      amoled: amoled,
+      safariLiquidGlass: safariLiquidGlass,
     );
     light = withAccent(light, Brightness.light, preset);
     dark = withAccent(dark, Brightness.dark, preset, amoled: amoled);
