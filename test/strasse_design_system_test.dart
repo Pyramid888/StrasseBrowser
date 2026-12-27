@@ -36,10 +36,10 @@ void main() {
       expect(retro.desktop.fontFamily, 'Segoe UI');
       expect(retro.desktop.iconTreatment, IconTreatment.skeuomorphic);
       expect(retro.desktop.menuPresentation, MenuPresentation.classicMenu);
-      expect(
-        StrasseDesignSystem.profile('material').desktop.searchFieldRadius,
-        999,
-      );
+      final chrome = StrasseDesignSystem.profile('material');
+      expect(chrome.mobile.searchFieldRadius, 999);
+      expect(chrome.mobile.menuPresentation, MenuPresentation.popover);
+      expect(chrome.desktop.searchFieldRadius, 999);
       expect(
         StrasseDesignSystem.profile('fluent').desktop.menuPresentation,
         MenuPresentation.commandSurface,
