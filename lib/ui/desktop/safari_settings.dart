@@ -233,11 +233,6 @@ class _SafariPreferencesWindowState
               value: settings.b('verticalTabs', false),
               onChanged: (value) => _put('verticalTabs', value),
             ),
-            _checkRow(
-              title: 'Mode compact de l’interface',
-              value: settings.b('desktopCompactMode', false),
-              onChanged: (value) => _put('desktopCompactMode', value),
-            ),
             sectionDivider,
             _sectionTitle('Gestion de la mémoire'),
             _choiceRow(
