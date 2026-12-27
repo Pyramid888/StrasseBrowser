@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart' hide Text, Actions;
 import 'package:flutter/services.dart';
@@ -263,6 +264,18 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
                 (value) => value.copyWith(showBookmarksBar: !s.showBookmarksBar),
               );
           break;
+        case 'settings':
+          unawaited(_runAction('settings'));
+          break;
+        case 'about':
+          unawaited(nb.loadUrl('strasse://about'));
+          break;
+        case 'quit':
+          unawaited(windowManager.close());
+          break;
+        case 'minimize':
+          unawaited(windowManager.minimize());
+          break;
       }
     }
 
@@ -401,6 +414,12 @@ class _SafariDesktopMenuBar extends StatelessWidget {
   const _SafariDesktopMenuBar({required this.onAction});
 
   static const _menus = <(String, List<(String, String)>)>[
+    ('Safari', [
+      ('About StrasseBrowser', 'about'),
+      ('Settings…', 'settings'),
+      ('Hide StrasseBrowser', 'minimize'),
+      ('Quit StrasseBrowser', 'quit'),
+    ]),
     ('File', [
       ('New Tab', 'newTab'),
       ('New Private Tab', 'newPrivateTab'),
@@ -437,9 +456,13 @@ class _SafariDesktopMenuBar extends StatelessWidget {
     final theme = Theme.of(context);
     final tokens = theme.extension<StrasseDesignTheme>();
     final palette = tokens?.palette;
-    return Container(
+    final glass = tokens?.profile.id == 'ios' &&
+        tokens?.viewport.surfaceTreatment == SurfaceTreatment.liquid;
+    final menuBar = Container(
       height: 28,
-      color: palette?.toolbar ?? theme.colorScheme.surface,
+      color: glass
+          ? (palette?.toolbar ?? theme.colorScheme.surface).withOpacity(0.54)
+          : (palette?.toolbar ?? theme.colorScheme.surface),
       padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Row(
         children: [
@@ -483,6 +506,7 @@ class _SafariDesktopMenuBar extends StatelessWidget {
         ],
       ),
     );
+    return _safariGlassSurface(context, menuBar);
   }
 }
 
@@ -508,13 +532,18 @@ class _TabStrip extends ConsumerWidget {
     final design = theme.extension<StrasseDesignTheme>();
     final viewport = design?.viewport;
     final palette = design?.palette;
-    final bg = palette?.toolbarSecondary ?? theme.colorScheme.surfaceContainerLow;
+    final glass = safariDesktop &&
+        viewport?.surfaceTreatment == SurfaceTreatment.liquid;
+    final bg = glass
+        ? (palette?.toolbarSecondary ?? theme.colorScheme.surfaceContainerLow)
+            .withOpacity(0.56)
+        : (palette?.toolbarSecondary ?? theme.colorScheme.surfaceContainerLow);
     final stripHeight = viewport?.toolbarHeight ?? (compact ? 40.0 : 48.0);
     final tabHeight = (stripHeight * 0.72).clamp(28.0, 38.0);
     final tabRadius = viewport?.collectionRadius ??
         design?.profile.geometry.radiusMedium ??
         12;
-    return Container(
+    final tabStrip = Container(
       height: stripHeight,
       color: bg,
       padding: EdgeInsets.only(
@@ -583,6 +612,7 @@ class _TabStrip extends ConsumerWidget {
           const _WindowButtons(),
       ]),
     );
+    return _safariGlassSurface(context, tabStrip);
   }
 }
 
@@ -722,8 +752,12 @@ class _TabItemState extends ConsumerState<_TabItem> {
     final geometry = design?.profile.geometry;
     final sel = widget.selected;
     final safariDesktop = design?.profile.id == 'ios';
+    final safariGlass = safariDesktop &&
+        viewport?.surfaceTreatment == SurfaceTreatment.liquid;
     final color = sel
-        ? (palette?.surface ?? cs.surface)
+        ? (safariGlass
+            ? (palette?.surface ?? cs.surface).withOpacity(0.76)
+            : (palette?.surface ?? cs.surface))
         : (_hover
             ? (palette?.selection.withOpacity(dark ? 0.55 : 0.45) ??
                 cs.onSurface.withOpacity(0.045))
@@ -751,25 +785,33 @@ class _TabItemState extends ConsumerState<_TabItem> {
             padding: EdgeInsets.only(left: t.pinned ? 0 : 11, right: 5),
             decoration: BoxDecoration(
               color: color,
-              borderRadius: safariDesktop
-                  ? const BorderRadius.vertical(top: Radius.circular(8))
-                  : BorderRadius.circular(tabRadius),
-              border: safariDesktop
-                  ? Border(
-                      bottom: BorderSide(
-                        color: sel
-                            ? (palette?.surface ?? cs.surface)
-                            : (palette?.divider ?? cs.outlineVariant),
-                        width: sel ? 1.5 : 0.8,
-                      ),
+              borderRadius: safariGlass
+                  ? BorderRadius.circular(9)
+                  : safariDesktop
+                      ? const BorderRadius.vertical(top: Radius.circular(7))
+                      : BorderRadius.circular(tabRadius),
+              border: safariGlass
+                  ? Border.all(
+                      color: (palette?.border ?? cs.outlineVariant)
+                          .withOpacity(sel ? 0.68 : 0.24),
+                      width: sel ? 0.8 : 0.55,
                     )
-                  : Border.all(
-                      color: accent != null
-                          ? accent.withOpacity(sel ? 0.70 : 0.38)
-                          : (sel ? cs.outlineVariant.withOpacity(0.72) : Colors.transparent),
-                      width: sel ? 1.0 : 0.7,
-                    ),
-              boxShadow: !safariDesktop && sel
+                  : safariDesktop
+                      ? Border(
+                          bottom: BorderSide(
+                            color: sel
+                                ? (palette?.surface ?? cs.surface)
+                                : (palette?.divider ?? cs.outlineVariant),
+                            width: sel ? 1.5 : 0.8,
+                          ),
+                        )
+                      : Border.all(
+                          color: accent != null
+                              ? accent.withOpacity(sel ? 0.70 : 0.38)
+                              : (sel ? cs.outlineVariant.withOpacity(0.72) : Colors.transparent),
+                          width: sel ? 1.0 : 0.7,
+                        ),
+              boxShadow: (safariGlass || !safariDesktop) && sel
                   ? [
                       BoxShadow(
                         color: Colors.black.withOpacity(dark ? 0.16 : 0.055),
@@ -1253,9 +1295,14 @@ class _NavBar extends ConsumerWidget {
 
     final left = ids.where((i) => ['back', 'forward', 'reload', 'home'].contains(i)).toList();
     final right = ids.where((i) => !left.contains(i)).toList();
-    return Container(
+    final safariDesktop = design?.profile.id == 'ios';
+    final glass = safariDesktop &&
+        viewport?.surfaceTreatment == SurfaceTreatment.liquid;
+    final navBar = Container(
       height: viewport?.toolbarHeight ?? (compact ? 42 : 50),
-      color: palette?.toolbar ?? cs.surface,
+      color: glass
+          ? (palette?.toolbar ?? cs.surface).withOpacity(0.52)
+          : (palette?.toolbar ?? cs.surface),
       padding: EdgeInsets.symmetric(horizontal: compact ? 5 : 8),
       child: Row(children: [
         for (final i in left) nav(i),
@@ -1286,6 +1333,7 @@ class _NavBar extends ConsumerWidget {
         ),
       ]),
     );
+    return _safariGlassSurface(context, navBar);
   }
 }
 
@@ -1464,6 +1512,9 @@ class _AwesomeBarState extends ConsumerState<_AwesomeBar> {
     final design = theme.extension<StrasseDesignTheme>();
     final viewport = design?.viewport;
     final palette = design?.palette;
+    final safariDesktop = design?.profile.id == 'ios';
+    final safariGlass = safariDesktop &&
+        viewport?.surfaceTreatment == SurfaceTreatment.liquid;
     final blocked = tab?.blockedCount ?? 0;
     final home = tab == null || tab.showHome;
     final secure = !home && tab.url.startsWith('https://');
@@ -1478,30 +1529,61 @@ class _AwesomeBarState extends ConsumerState<_AwesomeBar> {
       child: Container(
         height: viewport?.searchFieldHeight ?? (widget.compact ? 32 : 40),
         decoration: BoxDecoration(
-          color: palette?.surfaceSunken ?? cs.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(viewport?.searchFieldRadius ?? 21),
+          color: safariGlass
+              ? (palette?.surface ?? cs.surface).withOpacity(0.70)
+              : (palette?.surfaceSunken ?? cs.surfaceContainerHighest),
+          borderRadius: BorderRadius.circular(
+            safariDesktop ? (safariGlass ? 24 : 8) : (viewport?.searchFieldRadius ?? 21),
+          ),
           border: Border.all(
-            color: _focus.hasFocus ? cs.primary : cs.outlineVariant.withOpacity(0.55),
+            color: _focus.hasFocus
+                ? cs.primary
+                : (safariGlass
+                    ? Colors.white.withOpacity(0.42)
+                    : cs.outlineVariant.withOpacity(0.55)),
             width: _focus.hasFocus ? 1.5 : 0.8,
           ),
+          boxShadow: safariGlass
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(dark ? 0.16 : 0.07),
+                    blurRadius: 16,
+                    offset: const Offset(0, 2),
+                  ),
+                ]
+              : null,
         ),
         child: Row(children: [
           const SizedBox(width: 4),
-          Tooltip(
-            message: 'Protection renforcée contre le pistage',
-            child: InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: () => showShieldPopover(context),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                child: Row(children: [
-                  Icon(Icons.shield_rounded, size: 17, color: cs.primary),
-                  if (blocked > 0) Padding(padding: const EdgeInsets.only(left: 4), child: Text('$blocked', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: cs.primary))),
-                ]),
+          if (!safariDesktop)
+            Tooltip(
+              message: 'Protection renforcée contre le pistage',
+              child: InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: () => showShieldPopover(context),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                  child: Row(children: [
+                    Icon(Icons.shield_rounded, size: 17, color: cs.primary),
+                    if (blocked > 0) Padding(padding: const EdgeInsets.only(left: 4), child: Text('$blocked', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: cs.primary))),
+                  ]),
+                ),
               ),
             ),
-          ),
-          if (!home) Icon(secure ? Icons.lock_rounded : Icons.lock_open_rounded, size: 15, color: secure ? cs.onSurfaceVariant : Colors.orange),
+          if (safariDesktop && !home)
+            Tooltip(
+              message: secure ? 'Secure Connection' : 'Not Secure',
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                child: Icon(
+                  secure ? Icons.lock_rounded : Icons.lock_open_rounded,
+                  size: 15,
+                  color: secure ? cs.onSurfaceVariant : Colors.orange,
+                ),
+              ),
+            )
+          else if (!safariDesktop && !home)
+            Icon(secure ? Icons.lock_rounded : Icons.lock_open_rounded, size: 15, color: secure ? cs.onSurfaceVariant : Colors.orange),
           const SizedBox(width: 6),
           Expanded(
             child: Focus(
@@ -1548,22 +1630,23 @@ class _AwesomeBarState extends ConsumerState<_AwesomeBar> {
               ),
             ),
           ),
-          IconButton(
-            tooltip: bookmarked ? 'Modifier le marque-page' : 'Ajouter aux marque-pages (Ctrl+D)',
-            iconSize: 19,
-            splashRadius: 16,
-            visualDensity: VisualDensity.compact,
-            icon: Icon(bookmarked ? Icons.star_rounded : Icons.star_border_rounded, color: bookmarked ? Colors.amber : null),
-            onPressed: home
-                ? null
-                : () async {
-                    final added = await ref.read(bookmarkRepoProvider).toggle(tab.title, tab.url);
-                    ref.invalidate(isBookmarkedProvider);
-                    ref.invalidate(bookmarksProvider);
-                    ref.invalidate(allBookmarksProvider);
-                    toast(ref, added ? 'Marque-page ajouté' : 'Marque-page supprimé');
-                  },
-          ),
+          if (!safariDesktop)
+            IconButton(
+              tooltip: bookmarked ? 'Modifier le marque-page' : 'Ajouter aux marque-pages (Ctrl+D)',
+              iconSize: 19,
+              splashRadius: 16,
+              visualDensity: VisualDensity.compact,
+              icon: Icon(bookmarked ? Icons.star_rounded : Icons.star_border_rounded, color: bookmarked ? Colors.amber : null),
+              onPressed: home
+                  ? null
+                  : () async {
+                      final added = await ref.read(bookmarkRepoProvider).toggle(tab.title, tab.url);
+                      ref.invalidate(isBookmarkedProvider);
+                      ref.invalidate(bookmarksProvider);
+                      ref.invalidate(allBookmarksProvider);
+                      toast(ref, added ? 'Marque-page ajouté' : 'Marque-page supprimé');
+                    },
+            ),
         ]),
       ),
     );
@@ -1581,9 +1664,14 @@ class _BookmarksBar extends ConsumerWidget {
     final design = theme.extension<StrasseDesignTheme>();
     final viewport = design?.viewport;
     final palette = design?.palette;
-    return Container(
+    final glass = design?.profile.id == 'ios' &&
+        viewport?.surfaceTreatment == SurfaceTreatment.liquid;
+    final bookmarksBar = Container(
       height: ((viewport?.listRowHeight ?? 42) * 0.76).clamp(26.0, 40.0),
-      color: palette?.toolbarSecondary ?? theme.colorScheme.surface,
+      color: glass
+          ? (palette?.toolbarSecondary ?? theme.colorScheme.surface)
+              .withOpacity(0.48)
+          : (palette?.toolbarSecondary ?? theme.colorScheme.surface),
       padding: const EdgeInsets.symmetric(horizontal: 8),
       child: items.when(
         loading: () => const SizedBox.shrink(),
@@ -1616,7 +1704,28 @@ class _BookmarksBar extends ConsumerWidget {
               ]),
       ),
     );
+    return _safariGlassSurface(context, bookmarksBar);
   }
+}
+
+
+Widget _safariGlassSurface(BuildContext context, Widget child) {
+  final design = Theme.of(context).extension<StrasseDesignTheme>();
+  final viewport = design?.viewport;
+  final isSafariGlass = design?.profile.id == 'ios' &&
+      viewport?.surfaceTreatment == SurfaceTreatment.liquid;
+  if (!isSafariGlass || viewport == null || viewport.blurSigma <= 0) {
+    return child;
+  }
+  return ClipRect(
+    child: BackdropFilter(
+      filter: ImageFilter.blur(
+        sigmaX: viewport.blurSigma,
+        sigmaY: viewport.blurSigma,
+      ),
+      child: child,
+    ),
+  );
 }
 
 // ======================================================================= panneau latéral
