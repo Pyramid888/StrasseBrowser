@@ -309,6 +309,46 @@ class DesignViewport {
     required this.usesFloatingControls,
     required this.usesCompactChrome,
   });
+
+  DesignViewport copyWith({
+    SurfaceTreatment? surfaceTreatment,
+    double? overlayOpacity,
+    double? blurSigma,
+    bool? usesFloatingControls,
+  }) => DesignViewport(
+        navigationPlacement: navigationPlacement,
+        collectionPresentation: collectionPresentation,
+        menuPresentation: menuPresentation,
+        surfaceTreatment: surfaceTreatment ?? this.surfaceTreatment,
+        iconTreatment: iconTreatment,
+        fontFamily: fontFamily,
+        monospaceFamily: monospaceFamily,
+        controlHeight: controlHeight,
+        toolbarHeight: toolbarHeight,
+        toolbarIconSize: toolbarIconSize,
+        toolbarItemGap: toolbarItemGap,
+        searchFieldHeight: searchFieldHeight,
+        searchFieldRadius: searchFieldRadius,
+        actionButtonRadius: actionButtonRadius,
+        cardRadius: cardRadius,
+        cardPadding: cardPadding,
+        menuItemHeight: menuItemHeight,
+        menuRadius: menuRadius,
+        collectionItemHeight: collectionItemHeight,
+        collectionGap: collectionGap,
+        collectionRadius: collectionRadius,
+        listRowHeight: listRowHeight,
+        minimumTapTarget: minimumTapTarget,
+        contentInset: contentInset,
+        panelRadius: panelRadius,
+        panelElevation: panelElevation,
+        overlayOpacity: overlayOpacity ?? this.overlayOpacity,
+        blurSigma: blurSigma ?? this.blurSigma,
+        density: density,
+        usesLargeSectionTitles: usesLargeSectionTitles,
+        usesFloatingControls: usesFloatingControls ?? this.usesFloatingControls,
+        usesCompactChrome: usesCompactChrome,
+      );
 }
 
 @immutable
