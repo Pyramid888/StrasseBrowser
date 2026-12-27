@@ -203,6 +203,8 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
       design?.viewport.usesCompactChrome ?? false,
     );
     final safariDesktop = design?.profile.id == 'ios';
+    final safariCompactTabs = safariDesktop &&
+        s.str('safariMacTabLayout', 'separate') == 'compact';
     final appMode = tab?.appMode ?? false;
 
     void safariMenuAction(String action) {
@@ -351,13 +353,19 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
             else ...[
               if (safariDesktop)
                 _SafariDesktopMenuBar(onAction: safariMenuAction),
-              _TabStrip(
-                vertical: vertical,
+              if (!safariCompactTabs)
+                _TabStrip(
+                  vertical: vertical,
+                  compact: compact,
+                  safariDesktop: safariDesktop,
+                  onTabList: () => showTabListPopover(context, ref),
+                ),
+              _NavBar(
+                barKey: _bar,
+                onAction: _runAction,
                 compact: compact,
-                safariDesktop: safariDesktop,
-                onTabList: () => showTabListPopover(context, ref),
+                safariCompactTabs: safariCompactTabs,
               ),
-              _NavBar(barKey: _bar, onAction: _runAction, compact: compact),
             ],
             const PageBannerView(),
             if (!appMode && s.showBookmarksBar) const _BookmarksBar(),
@@ -378,16 +386,18 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     _SafariDesktopMenuBar(onAction: safariMenuAction),
-                    _TabStrip(
-                      vertical: vertical,
-                      compact: compact,
-                      safariDesktop: true,
-                      onTabList: () => showTabListPopover(context, ref),
-                    ),
+                    if (!safariCompactTabs)
+                      _TabStrip(
+                        vertical: vertical,
+                        compact: compact,
+                        safariDesktop: true,
+                        onTabList: () => showTabListPopover(context, ref),
+                      ),
                     _NavBar(
                       barKey: _bar,
                       onAction: _runAction,
                       compact: compact,
+                      safariCompactTabs: safariCompactTabs,
                     ),
                     const PageBannerView(),
                     if (s.showBookmarksBar) const _BookmarksBar(),
@@ -832,6 +842,7 @@ class _TabItemState extends ConsumerState<_TabItem> {
     final geometry = design?.profile.geometry;
     final sel = widget.selected;
     final safariDesktop = design?.profile.id == 'ios';
+    final safariCompact = safariDesktop && widget.compact;
     final safariGlass = safariDesktop &&
         viewport?.surfaceTreatment == SurfaceTreatment.liquid;
     final color = sel
@@ -865,12 +876,12 @@ class _TabItemState extends ConsumerState<_TabItem> {
             padding: EdgeInsets.only(left: t.pinned ? 0 : 11, right: 5),
             decoration: BoxDecoration(
               color: color,
-              borderRadius: safariGlass
+              borderRadius: (safariGlass || safariCompact)
                   ? BorderRadius.circular(9)
                   : safariDesktop
                       ? const BorderRadius.vertical(top: Radius.circular(7))
                       : BorderRadius.circular(tabRadius),
-              border: safariGlass
+              border: (safariGlass || safariCompact)
                   ? Border.all(
                       color: (palette?.border ?? cs.outlineVariant)
                           .withOpacity(sel ? 0.68 : 0.24),
@@ -891,7 +902,7 @@ class _TabItemState extends ConsumerState<_TabItem> {
                               : (sel ? cs.outlineVariant.withOpacity(0.72) : Colors.transparent),
                           width: sel ? 1.0 : 0.7,
                         ),
-              boxShadow: (safariGlass || !safariDesktop) && sel
+              boxShadow: (safariGlass || safariCompact || !safariDesktop) && sel
                   ? [
                       BoxShadow(
                         color: Colors.black.withOpacity(dark ? 0.16 : 0.055),
@@ -1244,7 +1255,13 @@ class _NavBar extends ConsumerWidget {
   final GlobalKey<_AwesomeBarState> barKey;
   final Future<void> Function(String) onAction;
   final bool compact;
-  const _NavBar({required this.barKey, required this.onAction, required this.compact});
+  final bool safariCompactTabs;
+  const _NavBar({
+    required this.barKey,
+    required this.onAction,
+    required this.compact,
+    this.safariCompactTabs = false,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1385,9 +1402,43 @@ class _NavBar extends ConsumerWidget {
           : (palette?.toolbar ?? cs.surface),
       padding: EdgeInsets.symmetric(horizontal: compact ? 5 : 8),
       child: Row(children: [
+        if (safariCompactTabs) const _SafariTrafficLights(),
         for (final i in left) nav(i),
         SizedBox(width: compact ? 2 : 5),
-        Expanded(child: _AwesomeBar(key: barKey, compact: compact)),
+        if (safariCompactTabs) ...[
+          Flexible(
+            flex: 5,
+            child: SizedBox(
+              height: (viewport?.toolbarHeight ?? 44) - 6,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                children: [
+                  for (final item in st.tabs)
+                    _TabItem(
+                      key: ValueKey('safari-compact-${item.id}'),
+                      tab: item,
+                      width: item.pinned ? 38 : 142,
+                      selected: item.id == st.activeId,
+                      group: st.groupOf(item),
+                      compact: true,
+                    ),
+                  _StripButton(
+                    icon: Icons.add_rounded,
+                    tooltip: 'New Tab (⌘T)',
+                    onTap: () => nb.openTab(),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Flexible(
+            flex: 4,
+            child: _AwesomeBar(key: barKey, compact: true),
+          ),
+        ] else
+          Expanded(child: _AwesomeBar(key: barKey, compact: compact)),
         const SizedBox(width: 6),
         for (final e in pinned)
           Tooltip(
