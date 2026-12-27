@@ -203,6 +203,69 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
     final safariDesktop = design?.profile.id == 'ios';
     final appMode = tab?.appMode ?? false;
 
+    void safariMenuAction(String action) {
+      final nb = ref.read(browserProvider.notifier);
+      switch (action) {
+        case 'newTab':
+          nb.openTab();
+          break;
+        case 'newPrivateTab':
+          _runAction('secret');
+          break;
+        case 'closeTab':
+          if (tab != null) nb.closeTab(tab.id);
+          break;
+        case 'find':
+          _runAction('find');
+          break;
+        case 'reload':
+          nb.reloadOrStop();
+          break;
+        case 'zoomIn':
+          nb.changeZoom(0.1);
+          break;
+        case 'zoomOut':
+          nb.changeZoom(-0.1);
+          break;
+        case 'history':
+          _openPanel('history');
+          break;
+        case 'bookmarks':
+          _openPanel('bookmarks');
+          break;
+        case 'addBookmark':
+          _runAction('addBookmark');
+          break;
+        case 'downloads':
+          _runAction('downloads');
+          break;
+        case 'reopenTab':
+          nb.reopenClosedTab();
+          break;
+        case 'nextTab':
+          final tabs = ref.read(browserProvider).tabs;
+          if (tabs.length > 1 && tab != null) {
+            final index = tabs.indexWhere((item) => item.id == tab.id);
+            nb.selectTab(tabs[(index + 1) % tabs.length].id);
+          }
+          break;
+        case 'shortcuts':
+          showPanel(
+            context,
+            tr('Raccourcis clavier'),
+            const ShortcutsPanel(),
+            width: 520,
+            height: 640,
+          );
+          break;
+        case 'toggleBookmarks':
+          ref.read(settingsProvider.notifier).update(
+                (value) => value.copyWith(showBookmarksBar: !s.showBookmarksBar),
+              );
+          break;
+      }
+    }
+
     ref.listen<String?>(toastProvider, (prev, next) {
       if (next == null || next.isEmpty) return;
       _toastTimer?.cancel();
@@ -223,6 +286,8 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
               if (appMode)
                 _AppBarDesktop(tab: tab!)
               else ...[
+                if (safariDesktop)
+                  _SafariDesktopMenuBar(onAction: safariMenuAction),
                 _TabStrip(
                   vertical: vertical,
                   compact: compact,
@@ -329,6 +394,99 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
 }
 
 // ======================================================================= barre d'onglets
+
+class _SafariDesktopMenuBar extends StatelessWidget {
+  final ValueChanged<String> onAction;
+
+  const _SafariDesktopMenuBar({required this.onAction});
+
+  static const _menus = <(String, List<(String, String)>)>[
+    ('File', [
+      ('New Tab', 'newTab'),
+      ('New Private Tab', 'newPrivateTab'),
+      ('Close Tab', 'closeTab'),
+      ('Downloads', 'downloads'),
+    ]),
+    ('Edit', [
+      ('Find on Page', 'find'),
+    ]),
+    ('View', [
+      ('Reload Page', 'reload'),
+      ('Zoom In', 'zoomIn'),
+      ('Zoom Out', 'zoomOut'),
+      ('Show / Hide Favorites Bar', 'toggleBookmarks'),
+    ]),
+    ('History', [
+      ('Show All History', 'history'),
+      ('Reopen Last Closed Tab', 'reopenTab'),
+    ]),
+    ('Bookmarks', [
+      ('Show Bookmarks', 'bookmarks'),
+      ('Add Bookmark for This Page', 'addBookmark'),
+    ]),
+    ('Window', [
+      ('Select Next Tab', 'nextTab'),
+    ]),
+    ('Help', [
+      ('Keyboard Shortcuts', 'shortcuts'),
+    ]),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final tokens = theme.extension<StrasseDesignTheme>();
+    final palette = tokens?.palette;
+    return Container(
+      height: 28,
+      color: palette?.toolbar ?? theme.colorScheme.surface,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Row(
+        children: [
+          for (final menu in _menus)
+            PopupMenuButton<String>(
+              tooltip: '',
+              padding: EdgeInsets.zero,
+              onSelected: onAction,
+              itemBuilder: (context) => [
+                for (final item in menu.$2)
+                  PopupMenuItem<String>(
+                    value: item.$2,
+                    height: 30,
+                    child: Text(
+                      item.$1,
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
+              ],
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                child: Text(
+                  menu.$1,
+                  style: TextStyle(
+                    color: palette?.text ?? theme.colorScheme.onSurface,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ),
+          const Spacer(),
+          Text(
+            'Safari',
+            style: TextStyle(
+              color: palette?.textMuted ?? theme.colorScheme.onSurfaceVariant,
+              fontSize: 11,
+            ),
+          ),
+          const SizedBox(width: 10),
+        ],
+      ),
+    );
+  }
+}
+
+
 class _TabStrip extends ConsumerWidget {
   final bool vertical;
   final bool compact;
