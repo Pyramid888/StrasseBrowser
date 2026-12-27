@@ -202,10 +202,72 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
       'desktopCompactMode',
       design?.viewport.usesCompactChrome ?? false,
     );
-    final safariDesktop = design?.profile.id == 'ios';
+    final profileId = design?.profile.id ?? 'strasse';
+    final safariDesktop = profileId == 'ios';
+    final edgeDesktop = profileId == 'fluent';
+    final retroDesktop = profileId == 'retro';
     final safariCompactTabs = safariDesktop &&
         s.str('safariMacTabLayout', 'separate') == 'compact';
     final appMode = tab?.appMode ?? false;
+
+    void ie8MenuAction(String action) {
+      final nb = ref.read(browserProvider.notifier);
+      switch (action) {
+        case 'newTab':
+          nb.openTab();
+          break;
+        case 'closeTab':
+          if (tab != null) nb.closeTab(tab.id);
+          break;
+        case 'reopenTab':
+          nb.reopenClosedTab();
+          break;
+        case 'find':
+          _runAction('find');
+          break;
+        case 'reload':
+          nb.reloadOrStop();
+          break;
+        case 'zoomIn':
+          nb.changeZoom(0.1);
+          break;
+        case 'zoomOut':
+          nb.changeZoom(-0.1);
+          break;
+        case 'history':
+          _openPanel('history');
+          break;
+        case 'favorites':
+          _openPanel('bookmarks');
+          break;
+        case 'downloads':
+          _runAction('downloads');
+          break;
+        case 'extensions':
+          _runAction('extensions');
+          break;
+        case 'internetOptions':
+          unawaited(nb.loadUrl('strasse://settings'));
+          break;
+        case 'toggleFavorites':
+          ref.read(settingsProvider.notifier).update(
+                (value) => value.copyWith(showBookmarksBar: !s.showBookmarksBar),
+              );
+          break;
+        case 'shortcuts':
+          showPanel(
+            context,
+            tr('Raccourcis clavier'),
+            const ShortcutsPanel(),
+            width: 520,
+            height: 640,
+          );
+          break;
+        default:
+          unawaited(_runAction(action));
+          break;
+      }
+    }
 
     void safariMenuAction(String action) {
       final nb = ref.read(browserProvider.notifier);
@@ -367,6 +429,8 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
             else ...[
               if (safariDesktop)
                 _SafariDesktopMenuBar(onAction: safariMenuAction),
+              if (retroDesktop)
+                _IE8DesktopMenuBar(onAction: ie8MenuAction),
               if (!safariCompactTabs)
                 _TabStrip(
                   vertical: vertical,
@@ -511,6 +575,114 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
 }
 
 // ======================================================================= barre d'onglets
+
+class _IE8DesktopMenuBar extends StatelessWidget {
+  final ValueChanged<String> onAction;
+
+  const _IE8DesktopMenuBar({required this.onAction});
+
+  static const _menus = <(String, List<(String, String)>)>[
+    ('File', [
+      ('New Tab', 'newTab'),
+      ('Close Tab', 'closeTab'),
+      ('Reopen Last Closed Tab', 'reopenTab'),
+      ('Save As…', 'downloads'),
+    ]),
+    ('Edit', [
+      ('Find on This Page', 'find'),
+      ('Select All', 'find'),
+    ]),
+    ('View', [
+      ('Zoom In', 'zoomIn'),
+      ('Zoom Out', 'zoomOut'),
+      ('Refresh', 'reload'),
+      ('Show Favorites Bar', 'toggleFavorites'),
+    ]),
+    ('Favorites', [
+      ('Add to Favorites', 'addBookmark'),
+      ('Organize Favorites', 'favorites'),
+      ('View Favorites', 'favorites'),
+    ]),
+    ('Tools', [
+      ('Manage Add-ons', 'extensions'),
+      ('Pop-up Blocker', 'shield'),
+      ('Internet Options…', 'internetOptions'),
+    ]),
+    ('Help', [
+      ('Keyboard Shortcuts', 'shortcuts'),
+      ('About StrasseBrowser', 'about'),
+    ]),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    return Container(
+      height: 27,
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: dark
+              ? const [Color(0xFF303A45), Color(0xFF202A35)]
+              : const [Color(0xFFF9FCFF), Color(0xFFDCE8F4), Color(0xFFC3D5E6)],
+        ),
+        border: Border(
+          top: BorderSide(color: dark ? Colors.white24 : Colors.white),
+          bottom: BorderSide(
+            color: dark ? Colors.black54 : const Color(0xFF8DA8C0),
+          ),
+        ),
+      ),
+      child: Row(
+        children: [
+          for (final menu in _menus)
+            PopupMenuButton<String>(
+              tooltip: '',
+              padding: EdgeInsets.zero,
+              onSelected: onAction,
+              color: dark ? const Color(0xFF273441) : const Color(0xFFF3F7FB),
+              itemBuilder: (context) => [
+                for (final item in menu.$2)
+                  PopupMenuItem<String>(
+                    value: item.$2,
+                    height: 27,
+                    child: Text(
+                      item.$1,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: dark ? Colors.white : const Color(0xFF233F58),
+                      ),
+                    ),
+                  ),
+              ],
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                child: Text(
+                  menu.$1,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: dark ? Colors.white : const Color(0xFF1F3D58),
+                  ),
+                ),
+              ),
+            ),
+          const Spacer(),
+          Text(
+            'Internet Explorer',
+            style: TextStyle(
+              fontSize: 11,
+              color: dark ? Colors.white70 : const Color(0xFF496A85),
+            ),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
+    );
+  }
+}
 
 class _SafariDesktopMenuBar extends StatelessWidget {
   final ValueChanged<String> onAction;
@@ -852,15 +1024,20 @@ class _TabItemState extends ConsumerState<_TabItem> {
     final sel = widget.selected;
     final safariDesktop = design?.profile.id == 'ios';
     final safariCompact = safariDesktop && widget.compact;
+    final retroDesktop = design?.profile.id == 'retro';
     final safariGlass = safariDesktop &&
         viewport?.surfaceTreatment == SurfaceTreatment.liquid;
     final color = sel
-        ? (safariGlass
-            ? (palette?.surface ?? cs.surface).withOpacity(0.76)
-            : (palette?.surface ?? cs.surface))
+        ? (retroDesktop
+            ? (dark ? const Color(0xFF3B5871) : const Color(0xFFEAF2FA))
+            : safariGlass
+                ? (palette?.surface ?? cs.surface).withOpacity(0.76)
+                : (palette?.surface ?? cs.surface))
         : (_hover
-            ? (palette?.selection.withOpacity(dark ? 0.55 : 0.45) ??
-                cs.onSurface.withOpacity(0.045))
+            ? (retroDesktop
+                ? const Color(0xFFDAE8F4)
+                : (palette?.selection.withOpacity(dark ? 0.55 : 0.45) ??
+                    cs.onSurface.withOpacity(0.045))
             : Colors.transparent);
     final tabHeight = ((viewport?.toolbarHeight ?? 46) * 0.72)
         .clamp(28.0, 38.0);
@@ -885,41 +1062,63 @@ class _TabItemState extends ConsumerState<_TabItem> {
             padding: EdgeInsets.only(left: t.pinned ? 0 : 11, right: 5),
             decoration: BoxDecoration(
               color: color,
-              borderRadius: (safariGlass || safariCompact)
-                  ? BorderRadius.circular(9)
-                  : safariDesktop
-                      ? const BorderRadius.vertical(top: Radius.circular(7))
-                      : BorderRadius.circular(tabRadius),
-              border: (safariGlass || safariCompact)
+              borderRadius: retroDesktop
+                  ? const BorderRadius.vertical(top: Radius.circular(3))
+                  : (safariGlass || safariCompact)
+                      ? BorderRadius.circular(9)
+                      : safariDesktop
+                          ? const BorderRadius.vertical(top: Radius.circular(7))
+                          : BorderRadius.circular(tabRadius),
+              border: retroDesktop
                   ? Border.all(
-                      color: (palette?.border ?? cs.outlineVariant)
-                          .withOpacity(sel ? 0.68 : 0.24),
-                      width: sel ? 0.8 : 0.55,
+                      color: sel
+                          ? const Color(0xFF7296B4)
+                          : const Color(0xFFA8BDCF),
+                      width: sel ? 1 : 0.7,
                     )
-                  : safariDesktop
-                      ? Border(
-                          bottom: BorderSide(
-                            color: sel
-                                ? (palette?.surface ?? cs.surface)
-                                : (palette?.divider ?? cs.outlineVariant),
-                            width: sel ? 1.5 : 0.8,
-                          ),
+                  : (safariGlass || safariCompact)
+                      ? Border.all(
+                          color: (palette?.border ?? cs.outlineVariant)
+                              .withOpacity(sel ? 0.68 : 0.24),
+                          width: sel ? 0.8 : 0.55,
                         )
-                      : Border.all(
+                      : safariDesktop
+                          ? Border(
+                              bottom: BorderSide(
+                                color: sel
+                                    ? (palette?.surface ?? cs.surface)
+                                    : (palette?.divider ?? cs.outlineVariant),
+                                width: sel ? 1.5 : 0.8,
+                              ),
+                            )
+                          : Border.all(
                           color: accent != null
                               ? accent.withOpacity(sel ? 0.70 : 0.38)
                               : (sel ? cs.outlineVariant.withOpacity(0.72) : Colors.transparent),
                           width: sel ? 1.0 : 0.7,
                         ),
-              boxShadow: (safariGlass || safariCompact || !safariDesktop) && sel
+              boxShadow: retroDesktop && sel
                   ? [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(dark ? 0.16 : 0.055),
-                        blurRadius: viewport?.panelElevation != null ? viewport!.panelElevation * 2 : 5,
-                        offset: const Offset(0, 1),
+                      const BoxShadow(
+                        color: Color(0x99FFFFFF),
+                        blurRadius: 0,
+                        offset: Offset(0, 1),
+                      ),
+                      const BoxShadow(
+                        color: Color(0x29000000),
+                        blurRadius: 2,
+                        offset: Offset(0, 1),
                       ),
                     ]
-                  : null,
+                  : (safariGlass || safariCompact || !safariDesktop) && sel
+                      ? [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(dark ? 0.16 : 0.055),
+                            blurRadius: viewport?.panelElevation != null ? viewport!.panelElevation * 2 : 5,
+                            offset: const Offset(0, 1),
+                          ),
+                        ]
+                      : null,
             ),
             child: t.pinned
                 ? Center(child: t.showHome ? const Icon(Icons.home_outlined, size: 16) : FaviconView(url: t.url, size: 16))
@@ -1014,10 +1213,21 @@ class _VerticalTabs extends ConsumerWidget {
         ),
       ));
     }
-    return Container(
-      width: 250,
-      color: Theme.of(context).colorScheme.surface,
-      child: Column(children: [
+    final edgeAcrylic = design?.profile.id == 'fluent' &&
+        viewport?.surfaceTreatment == SurfaceTreatment.acrylic;
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(
+          sigmaX: edgeAcrylic ? 20 : 0,
+          sigmaY: edgeAcrylic ? 20 : 0,
+        ),
+        child: Container(
+          width: 250,
+          color: edgeAcrylic
+              ? (palette?.surface ?? Theme.of(context).colorScheme.surface)
+                  .withOpacity(0.82)
+              : Theme.of(context).colorScheme.surface,
+          child: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 8, 6, 0),
           child: Row(children: [
@@ -1026,7 +1236,9 @@ class _VerticalTabs extends ConsumerWidget {
           ]),
         ),
         Expanded(child: ListView(children: rows)),
-      ]),
+          ]),
+        ),
+      ),
     );
   }
 }
@@ -1284,7 +1496,11 @@ class _NavBar extends ConsumerWidget {
     final dls = ref.watch(downloadsProvider);
     final dlActive = dls.any((d) => d.isActive);
     final prog = ref.read(downloadsProvider.notifier).globalProgress;
-    final ids = s.list('desktopToolbar', kDefaultToolbarDesktop).where(kActions.containsKey).toList();
+    final ids = s
+        .list('desktopToolbar', kDefaultToolbarDesktop)
+        .where(kActions.containsKey)
+        .where((id) => !{'ios', 'retro'}.contains(design?.profile.id) || id != 'menu')
+        .toList();
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
     final design = theme.extension<StrasseDesignTheme>();
@@ -1348,6 +1564,62 @@ class _NavBar extends ConsumerWidget {
       }
       final active = MobileLikeEnabled.active(ref, id);
       final highlighted = (id == 'shield' && (st.secretView || s.b('isolationMode', false))) || active;
+      if (id == 'menu') {
+        final actions = switch (design?.profile.id) {
+          'oneui' => const <(String, String)>[
+              ('New tab', 'newTab'),
+              ('Secret mode', 'secret'),
+              ('Bookmarks', 'bookmarks'),
+              ('History', 'history'),
+              ('Downloads', 'downloads'),
+              ('Extensions', 'extensions'),
+              ('Settings', 'settings'),
+            ],
+          'material' => const <(String, String)>[
+              ('New tab', 'newTab'),
+              ('New incognito tab', 'secret'),
+              ('History', 'history'),
+              ('Downloads', 'downloads'),
+              ('Bookmarks', 'bookmarks'),
+              ('Print', 'print'),
+              ('Settings', 'settings'),
+            ],
+          'fluent' => const <(String, String)>[
+              ('New tab', 'newTab'),
+              ('New InPrivate tab', 'secret'),
+              ('Collections', 'collections'),
+              ('Favorites', 'bookmarks'),
+              ('History', 'history'),
+              ('Downloads', 'downloads'),
+              ('Extensions', 'extensions'),
+              ('Settings', 'settings'),
+            ],
+          _ => const <(String, String)>[
+              ('New tab', 'newTab'),
+              ('Bookmarks', 'bookmarks'),
+              ('History', 'history'),
+              ('Downloads', 'downloads'),
+              ('Settings', 'settings'),
+            ],
+        };
+        return PopupMenuButton<String>(
+          tooltip: tip,
+          onSelected: (action) => onAction(action),
+          color: palette?.surfaceOverlay ?? cs.surface,
+          itemBuilder: (context) => [
+            for (final action in actions)
+              PopupMenuItem<String>(
+                value: action.$2,
+                height: 36,
+                child: Text(action.$1),
+              ),
+          ],
+          icon: Icon(
+            Icons.more_vert_rounded,
+            color: highlighted ? cs.primary : null,
+          ),
+        );
+      }
       final btn = IconButton(
         tooltip: tip,
         iconSize: viewport?.toolbarIconSize ?? (compact ? 18 : 20),
