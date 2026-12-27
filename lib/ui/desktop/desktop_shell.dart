@@ -289,45 +289,104 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
       Future<void>.microtask(() => ref.read(toastProvider.notifier).state = null);
     });
 
+    final safariGlass = safariDesktop &&
+        !appMode &&
+        design?.viewport.surfaceTreatment == SurfaceTreatment.liquid;
+
+    Widget desktopPageArea() => Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (!appMode && s.showSidebar)
+              _SidebarRail(current: _panel, onSelect: _openPanel),
+            if (!appMode && s.showSidebar && _panel != null) ...[
+              SizedBox(
+                width: 310,
+                child: _SidebarPanel(
+                  panel: _panel!,
+                  onClose: () => setState(() => _panel = null),
+                ),
+              ),
+              VerticalDivider(width: 1, color: cs.outlineVariant),
+            ],
+            if (!appMode && vertical) ...[
+              const _VerticalTabs(),
+              VerticalDivider(width: 1, color: cs.outlineVariant),
+            ],
+            Expanded(
+              child: Column(
+                children: [
+                  Expanded(child: _content(tab, overlay)),
+                  if (find.open) const FindBar(),
+                ],
+              ),
+            ),
+          ],
+        );
+
+    Widget classicDesktopLayout() => Column(
+          children: [
+            if (appMode)
+              _AppBarDesktop(tab: tab!)
+            else ...[
+              if (safariDesktop)
+                _SafariDesktopMenuBar(onAction: safariMenuAction),
+              _TabStrip(
+                vertical: vertical,
+                compact: compact,
+                safariDesktop: safariDesktop,
+                onTabList: () => showTabListPopover(context, ref),
+              ),
+              _NavBar(barKey: _bar, onAction: _runAction, compact: compact),
+            ],
+            const PageBannerView(),
+            if (!appMode && s.showBookmarksBar) const _BookmarksBar(),
+            Expanded(child: desktopPageArea()),
+          ],
+        );
+
+    Widget liquidGlassDesktopLayout() => Stack(
+          children: [
+            Positioned.fill(child: desktopPageArea()),
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: Material(
+                type: MaterialType.transparency,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _SafariDesktopMenuBar(onAction: safariMenuAction),
+                    _TabStrip(
+                      vertical: vertical,
+                      compact: compact,
+                      safariDesktop: true,
+                      onTabList: () => showTabListPopover(context, ref),
+                    ),
+                    _NavBar(
+                      barKey: _bar,
+                      onAction: _runAction,
+                      compact: compact,
+                    ),
+                    const PageBannerView(),
+                    if (s.showBookmarksBar) const _BookmarksBar(),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        );
+
     return CallbackShortcuts(
       bindings: _shortcuts(st),
       child: Focus(
         autofocus: true,
         child: Scaffold(
           body: Stack(children: [
-            Column(children: [
-              if (appMode)
-                _AppBarDesktop(tab: tab!)
-              else ...[
-                if (safariDesktop)
-                  _SafariDesktopMenuBar(onAction: safariMenuAction),
-                _TabStrip(
-                  vertical: vertical,
-                  compact: compact,
-                  safariDesktop: safariDesktop,
-                  onTabList: () => showTabListPopover(context, ref),
-                ),
-                _NavBar(barKey: _bar, onAction: _runAction, compact: compact),
-              ],
-              const PageBannerView(),
-              if (!appMode && s.showBookmarksBar) const _BookmarksBar(),
-              Expanded(
-                child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  if (!appMode && s.showSidebar) _SidebarRail(current: _panel, onSelect: _openPanel),
-                  if (!appMode && s.showSidebar && _panel != null) ...[
-                    SizedBox(width: 310, child: _SidebarPanel(panel: _panel!, onClose: () => setState(() => _panel = null))),
-                    VerticalDivider(width: 1, color: cs.outlineVariant),
-                  ],
-                  if (!appMode && vertical) ...[const _VerticalTabs(), VerticalDivider(width: 1, color: cs.outlineVariant)],
-                  Expanded(
-                    child: Column(children: [
-                      Expanded(child: _content(tab, overlay)),
-                      if (find.open) const FindBar(),
-                    ]),
-                  ),
-                ]),
-              ),
-            ]),
+            if (safariGlass)
+              Positioned.fill(child: liquidGlassDesktopLayout())
+            else
+              classicDesktopLayout(),
             if (_toast != null)
               Positioned(
                 top: 90,
