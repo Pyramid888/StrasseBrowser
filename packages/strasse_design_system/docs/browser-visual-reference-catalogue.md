@@ -439,3 +439,94 @@ Implementation mapping:
 | Customize Start Page | https://support.apple.com/guide/safari/customize-your-safari-settings/ibrw01514823/mac | Independent switches show/hide Favorites, Frequently Visited and Privacy Report |
 
 The Safari desktop Start Page no longer renders the StrasseGlyph logo or the old purple Firefox-like landing page. It uses Safari-like section headings, square favicon tiles, native spacing, and only displays user-derived favorites/history and real privacy statistics. Missing data produces a genuine empty state; it does not fabricate site suggestions or iCloud tabs.
+
+
+## Second detailed reference pass — browser-specific chrome, menus and settings
+
+This pass records the actual visible controls, their order, and the source generation. A profile is not considered visually verified merely because its palette, typography and corner radii match.
+
+### Samsung Internet / One UI — Android and Windows
+
+**Android references**
+
+| Screen | Reference | What must be copied |
+|---|---|---|
+| Bottom navigation bar | https://www.samsung.com/us/support/answer/ANS10012955/ | Address/search field position, Back, Forward, Home, reload, bookmark, tab overview, menu and Browsing Assist controls; preserve order from the selected app version |
+| Tab overview | https://www.samsung.com/us/support/answer/ANS10012961/ | Grid, List and Stack views, tab count, close controls, tab group creation, Secret Mode entry and reopen-closed-tabs action |
+| Main Browser page | https://www.samsung.com/us/support/answer/ANS10001594/ | Home, bookmarks, QR scanner, history, downloads, Read Aloud, settings and privacy tools |
+| Toolbar customization | https://www.samsung.com/us/support/answer/ANS10012955/ | Add, remove and reorder toolbar items; do not make a decorative fixed toolbar when the reference offers customization |
+| Home page customization | https://www.samsung.com/us/support/answer/ANS10001594/ | Quick access shortcuts, home page layout and the selected home page mode |
+| Secret Mode | https://www.samsung.com/us/support/answer/ANS10010475/ | Separate Secret Mode state and indicator, password control, screenshot/privacy options and anti-tracking settings |
+
+**Windows references**
+
+| Screen | Screenshot / reference | Provenance |
+|---|---|---|
+| New Tab page and desktop toolbar | https://st.quantrimang.com/photos/image/2025/11/14/dung-samsung-internet-tren-pc-windows-1.jpg | Samsung Internet for Windows screenshot published in 2025; keep labelled as the Windows rollout/version shown, not as the Android layout enlarged |
+| Windows desktop app feature overview | https://quantrimang.com/dung-samsung-internet-tren-pc-windows-212073 | Third-party hands-on article, including desktop New Tab, synced pages and split-view visuals |
+
+**Implementation boundaries:** Samsung Android should retain the large, easily reached bottom navigation and configurable menu; its desktop version should use a conventional top tab strip, desktop address/toolbar and PC New Tab composition. The Android Stack/Grid/List tab modes are not desktop tab-strip styles. Secret Mode must remain a separate browser state, not just a dark theme.
+
+### Chrome / Material 3 — Android and Windows
+
+| Screen | Screenshot / reference | What must be copied |
+|---|---|---|
+| Android M3 Expressive menu and tab overview | https://cdn2.fptshop.com.vn/unsafe/chrome_cho_android_chinh_thuc_nhan_giao_dien_m3_expressive_moi_1_255ac39bf5.jpg | Compact top action row, rounded icon containers, grouped overflow menu, tab cards, group identity and tab search field |
+| Android M3 Expressive rollout notes | https://9to5google.com/2025/10/26/chrome-141-android-m3-expressive-redesign/ | Version-labelled menu changes and the fact that menu geometry changes without indiscriminately enlarging every control |
+| Android Settings redesign | https://9to5google.com/2026/04/02/chrome-material-3-expressive-settings/ | Grouped settings surfaces, tonal page background and expressive section spacing; label experimental/staged rollouts by build |
+| Desktop toolbar customization | https://support.google.com/chrome/answer/14835450?co=GENIE.Platform%3DDesktop&hl=en-GB | Customize Chrome side panel, pinned and unpinned toolbar controls, their order and reset-to-default behavior |
+| Desktop side panel | https://support.google.com/chrome/answer/13156494 | Bookmarks, Reading List, History and Lens panels; resize, move and pin behavior |
+| New Tab shortcuts | https://support.google.com/chrome/answer/95759?co=GENIE.Platform%3DAndroid&hl=en-GB | Mobile downloads and file access; use platform-specific controls and system handoff |
+
+**Implementation boundaries:** Chrome mobile and desktop share Material semantics, but not a single responsive screen. The Android tab grid and overflow menu are mobile surfaces; the desktop omnibox, tab strip, toolbar button customization and resizable side panel are separate desktop structures. Do not copy Edge's vertical side navigation into Chrome or Samsung.
+
+### Microsoft Edge / Fluent — Android and Windows
+
+| Screen | Screenshot / reference | What must be copied |
+|---|---|---|
+| Android menu sheet and Settings navigation | https://pic.clubic.com/dc8e40cc2277660/2500x1852/smart/edge-onglets-android.png | Bottom menu trigger, menu sheet sections, Favorites, History, Downloads, Settings, Appearance and privacy rows |
+| Android FAQ and app navigation | https://support.microsoft.com/en-us/edge/microsoft-edge-for-mobile-faqs | Mobile tab and menu behavior, Favorites, History, Downloads, sync and app-specific settings |
+| Windows vertical tabs and Appearance | https://tidbits.com/uploads/2023/06/Microsoft-Edge-vertical-tabs-2048x865.png | Vertical tab list, sidebar divider, Appearance settings panel and the vertical-tabs controls |
+| Desktop toolbar controls | https://gearupwindows.com/wp-content/uploads/2022/12/Edge-Settings-Appearance-Show-sidebar.png | Appearance page structure, toolbar buttons and sidebar settings |
+| Desktop Appearance documentation | https://support.microsoft.com/en-us/edge/visual-changes-to-microsoft-edge | Light/dark/system appearance, toolbar, zoom and browser surface options |
+| Favorites bar behavior | https://support.microsoft.com/en-us/edge/see-your-favorites-bar-in-microsoft-edge | Always / Never / New Tabs only visibility states |
+
+**Implementation boundaries:** Edge should use Fluent spacing, compact rows, clear separators and Acrylic only on the surfaces that are actually translucent. The mobile bottom menu is not the Windows side panel. Vertical tabs are a desktop navigation mode; they should not turn into Android's bottom toolbar.
+
+### Safari — distinct generations and form factors
+
+| Version / screen | Screenshot / reference | Exact distinction |
+|---|---|---|
+| iOS 6 Safari | https://cdsassets.apple.com/live/6GJYWVAV/user/ma1658_iphone_ios6_user_guide.pdf#page=55 | Historical URL field, Reader, Reading List, bottom toolbar, tab page and landscape full-screen behavior |
+| iOS 18 Safari | https://www.macrumors.com/guide/ios-18-safari/ | Classic iPhone page menu, bottom navigation, tab groups, page actions and privacy interface |
+| iOS 26 Safari tabs settings | https://cdn.mgig.fr/2025/06/mg-0db9383d-w3018-w828-w2600-w1300.jpg | Compact / Bottom / Top layout choices, landscape tab bar, website color and tab-close preferences |
+| iOS 26 Safari menu and tab transition | https://www.igen.fr/ios/2025/06/astuce-ios-26-comment-afficher-les-onglets-dans-safari-dun-seul-geste-150447 | Version-specific two-step route to tab overview after the first beta removed the old one-tap affordance |
+| macOS Tahoe Safari Settings | https://cn.rockstarsfrommars.net/images/PDFs/macOS_Tahoe_Combo.pdf#page=56 | Native Settings category order: General, Tabs, AutoFill, Passwords, Search, Security, Privacy, Websites, Profiles, Extensions, Advanced |
+| macOS Safari toolbar controls | https://support.apple.com/guide/safari/customize-the-safari-window-ibrw1012/mac | Favorites bar, status bar, toolbar item arrangement, Separate/Compact tabs |
+| macOS Safari Advanced preferences | https://www.ia.org.hk/en/infocenter/forms/files/Online_Portal_Userguide_individual_Dec_2025.pdf#page=50 | Smart Search full address, accessibility, Reading List, plug-in controls, style sheets, encoding, proxies and Develop menu |
+
+**Implementation boundaries:** iOS 16–18 classic and iOS 26–27 Liquid Glass remain completely separate. macOS Sequoia classic and Tahoe/Golden Gate Glass remain separate too. The iPhone bottom toolbar must never be copied into desktop Safari. The macOS Separate/Compact tab setting is different from the system-wide macOS Liquid Glass appearance slider.
+
+### Retro — Safari iOS 6 mobile / Internet Explorer 8 Windows 7
+
+| Surface | Screenshot / reference | Details to preserve |
+|---|---|---|
+| iPhone iOS 6 Safari | https://cdsassets.apple.com/live/6GJYWVAV/user/ma1658_iphone_ios6_user_guide.pdf#page=55 | Old blue chrome, compact URL field, Reader, Reading List, tab switcher and bottom Back / Forward / Share / Bookmarks / Tabs order |
+| IE8 Tools menu | https://images.pcastuces.com/adj/2884-2.png | Period-correct Tools dropdown, Pop-up Blocker, Manage Add-ons, Compatibility View, Developer Tools and Internet Options |
+| IE8 Windows 7 Aero chrome | https://windows-cdn.softpedia.com/screenshots/Internet-Explorer-8_8.png | Aero frame, classic title/menu/toolbars, address/search strip and status area |
+| IE8 View / toolbar arrangement | https://tthree.wichita.edu/Document_BrowserSettings/TipSheet/TipSheet_JavaScript.pdf#page=2 | Menu, Favorites, Command and Status bar checkboxes; tab row and Tools menu command list |
+| Windows 7 Internet Options | https://www.sciencedirect.com/topics/computer-science/desktop-experience | IE8 Internet Options categories and how Tools opens Internet Options |
+
+**Implementation boundaries:** the retro theme is explicitly two historical products under one profile: Safari iOS 6 on mobile and Internet Explorer 8 on Windows desktop. Its mobile controls, old blue Reader and tab affordances must not leak into the IE8 desktop chrome. Conversely, IE8's menu bar, command bar, Aero bevels and Internet Options do not belong on the iPhone.
+
+## Second implementation pass — profile-specific surfaces
+
+The following surfaces now have distinct profile compositions rather than only profile colors:
+
+- Chrome: Google-style Start Page, Material search field, real bookmark-derived shortcuts and a profile-specific desktop/mobile overflow menu.
+- Edge: Edge-labelled Start Page with real Favorites, news feed sourced by the existing provider, a Fluent mobile action surface and Acrylic desktop tab/sidebar surfaces.
+- Samsung Internet: Samsung-labelled Quick Access page and One UI mobile address/menu composition; the desktop theme has a separate PC Start Page and Windows tab/menu structure.
+- Safari: separate iOS and macOS Liquid Glass switches, independent macOS Separate/Compact tabs, native-style Safari Settings, user-derived Start Page sections and distinct mobile tab-overview glyph.
+- Retro: beveled blue/grey Start Page and address controls, Safari-like old mobile toolbar order, IE8 File/Edit/View/Favorites/Tools/Help menu and Aero-style desktop tabs.
+
+**Remaining verification rule:** the references above describe the source browser and version, not a claim that every panel in StrasseBrowser is pixel-identical. Screens that are not implemented or have not been compared on a real target device must remain marked as unverified. Experimental, leaked or beta screenshots are never promoted to stable references without version confirmation.
