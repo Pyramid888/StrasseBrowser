@@ -628,7 +628,20 @@ class _MobileShellState extends ConsumerState<MobileShell> {
   Widget _bottomToolbar(bool secret, ThemeData theme) {
     final settings = ref.watch(settingsProvider);
     final state = ref.watch(browserProvider);
-    final ids = settings.toolbarButtons.where(kActions.containsKey).toList();
+    const defaultToolbarButtons = [
+      'back',
+      'forward',
+      'home',
+      'bookmarks',
+      'tabs',
+      'menu',
+    ];
+    final isDefaultToolbar =
+        listEquals(settings.toolbarButtons, defaultToolbarButtons);
+    final profileButtons = (isSafari || isRetro) && isDefaultToolbar
+        ? const ['back', 'forward', 'share', 'bookmarks', 'tabs']
+        : settings.toolbarButtons;
+    final ids = profileButtons.where(kActions.containsKey).toList();
     final cs = theme.colorScheme;
     final design = theme.extension<StrasseDesignTheme>();
     final viewport = design?.viewport;
@@ -710,12 +723,14 @@ class _MobileShellState extends ConsumerState<MobileShell> {
                         : (palette?.border ?? cs.outlineVariant)
                             .withOpacity(isSamsung || isChrome ? 0.55 : 0.75),
                   ),
-                  boxShadow: isSamsung || isChrome
+                  boxShadow: isSamsung ||
+                          isChrome ||
+                          (isSafari && !safariGlass)
                       ? const []
                       : [
                           BoxShadow(
                             color: Colors.black.withOpacity(dark ? 0.24 : 0.10),
-                            blurRadius: isRetro ? 5 : 16,
+                            blurRadius: isRetro ? 5 : safariGlass ? 10 : 14,
                             offset: const Offset(0, 4),
                           ),
                         ],
@@ -733,28 +748,78 @@ class _MobileShellState extends ConsumerState<MobileShell> {
                       visualDensity: VisualDensity.compact,
                       splashRadius: 20,
                       onPressed: MobileActions.isEnabled(ref, id) ? () => MobileActions.run(context, ref, id) : null,
-                      icon: id == 'tabs'
-                          ? Container(
-                              width: 26,
-                              height: 26,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                border: Border.all(
-                                  color: secret ? StrasseColors.secretAccent : cs.onSurface,
-                                  width: 2,
-                                ),
-                                borderRadius: BorderRadius.circular(geometry?.radiusSmall ?? 8),
-                              ),
-                              child: Text(
-                                '${state.visibleTabs.length}',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: secret ? StrasseColors.secretAccent : cs.onSurface,
-                                ),
+                      icon: id == 'tabs' && (isSafari || isRetro)
+                          ? SizedBox(
+                              width: 27,
+                              height: 27,
+                              child: Stack(
+                                children: [
+                                  Positioned(
+                                    left: 3,
+                                    top: 2,
+                                    child: Container(
+                                      width: 16,
+                                      height: 19,
+                                      decoration: BoxDecoration(
+                                        border: Border.all(
+                                          color: secret
+                                              ? StrasseColors.secretAccent
+                                              : cs.onSurface,
+                                          width: 1.6,
+                                        ),
+                                        borderRadius: BorderRadius.circular(2),
+                                      ),
+                                    ),
+                                  ),
+                                  Positioned(
+                                    right: 3,
+                                    bottom: 2,
+                                    child: Container(
+                                      width: 16,
+                                      height: 19,
+                                      decoration: BoxDecoration(
+                                        color: palette?.toolbar ?? cs.surface,
+                                        border: Border.all(
+                                          color: secret
+                                              ? StrasseColors.secretAccent
+                                              : cs.onSurface,
+                                          width: 1.6,
+                                        ),
+                                        borderRadius: BorderRadius.circular(2),
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             )
-                          : (id == 'menu' && updateAvailable
+                          : id == 'tabs'
+                              ? Container(
+                                  width: 26,
+                                  height: 26,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    border: Border.all(
+                                      color: secret
+                                          ? StrasseColors.secretAccent
+                                          : cs.onSurface,
+                                      width: 2,
+                                    ),
+                                    borderRadius: BorderRadius.circular(
+                                      geometry?.radiusSmall ?? 8,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    '${state.visibleTabs.length}',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: secret
+                                          ? StrasseColors.secretAccent
+                                          : cs.onSurface,
+                                    ),
+                                  ),
+                                )
+                              : (id == 'menu' && updateAvailable
                               ? Stack(
                                   clipBehavior: Clip.none,
                                   children: [
