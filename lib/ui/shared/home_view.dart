@@ -354,7 +354,9 @@ class _BrowserProfileStartPageState
           ? 'Microsoft Edge'
           : _isSamsung
               ? 'Samsung Internet'
-              : 'Internet Explorer';
+              : widget.desktop
+                  ? 'Internet Explorer'
+                  : 'Safari';
 
   String get _sectionTitle => _isChrome
       ? 'Shortcuts'
@@ -664,6 +666,8 @@ class _BrowserProfileStartPageState
                 children: [
                   if (_isChrome && wide)
                     Center(child: brand())
+                  else if (_isChrome && !wide)
+                    const SizedBox.shrink()
                   else if (_isSamsung && !wide)
                     Row(
                       children: [
