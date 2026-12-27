@@ -1,196 +1,88 @@
 import 'package:flutter/material.dart';
 import 'package:strasse_design_system/strasse_design_system.dart';
+import 'profile_icons.dart';
 
 class StrasseGlyph extends StatelessWidget {
   final IconData icon;
+  final String? semanticId;
   final Color? tint;
   final double size;
   final double tileSize;
 
-  const StrasseGlyph({
-    super.key,
-    required this.icon,
-    this.tint,
-    this.size = 21,
-    this.tileSize = 42,
-  });
+  const StrasseGlyph({super.key, required this.icon, this.semanticId, this.tint, this.size = 21, this.tileSize = 42});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final tokens = theme.extension<StrasseDesignTheme>();
+    final profileId = tokens?.profile.id ?? 'strasse';
     final palette = tokens?.palette;
-    final viewport = tokens?.viewport;
     final geometry = tokens?.profile.geometry;
-    final treatment = viewport?.iconTreatment ?? IconTreatment.softRounded;
+    final treatment = tokens?.viewport.iconTreatment ?? IconTreatment.outline;
     final accent = tint ?? palette?.accent ?? theme.colorScheme.primary;
     final surface = palette?.surface ?? theme.colorScheme.surface;
+    final displayIcon = semanticId == null ? icon : BrowserProfileIcons.category(profileId, semanticId!, fallback: icon);
     final scale = tileSize / 42;
-    final radiusValue = ((viewport?.actionButtonRadius ??
-                geometry?.radiusMedium ??
-                13) *
-            scale)
-        .clamp(3.0, tileSize * 0.46)
-        .toDouble();
-    final radius = BorderRadius.circular(radiusValue);
+    final radiusValue = ((tokens?.viewport.actionButtonRadius ?? geometry?.radiusMedium ?? 11) * scale).clamp(3.0, tileSize * 0.46).toDouble();
 
-    final background = switch (treatment) {
-      IconTreatment.outline || IconTreatment.fluent => surface,
-      IconTreatment.duotone => Color.lerp(
-          accent,
-          palette?.surface ?? surface,
-          0.86,
-        )!,
-      IconTreatment.skeuomorphic =>
-        palette?.surfaceSunken ?? theme.colorScheme.surfaceContainerLow,
-      IconTreatment.roundedFilled || IconTreatment.softRounded => accent,
-    };
-    final iconColor = switch (treatment) {
-      IconTreatment.outline || IconTreatment.fluent || IconTreatment.duotone =>
-        accent,
-      IconTreatment.roundedFilled ||
-      IconTreatment.softRounded ||
-      IconTreatment.skeuomorphic =>
-        palette?.onAccent ?? Colors.white,
-    };
-    final gradient = switch (treatment) {
-      IconTreatment.softRounded => LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color.lerp(accent, Colors.white, 0.18)!,
-            accent,
-            Color.lerp(accent, Colors.black, 0.13)!,
-          ],
-          stops: const [0, 0.55, 1],
+    if (profileId == 'strasse') {
+      return Container(
+        width: tileSize,
+        height: tileSize,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: Color.lerp(surface, accent, 0.075),
+          borderRadius: BorderRadius.circular((tileSize * 0.24).clamp(7.0, 12.0)),
+          border: Border.all(color: palette?.border ?? theme.colorScheme.outlineVariant, width: 0.7),
         ),
-      IconTreatment.roundedFilled => LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Color.lerp(accent, Colors.white, 0.12)!,
-            accent,
-            Color.lerp(accent, Colors.black, 0.11)!,
-          ],
+        child: Icon(displayIcon, size: size, color: accent),
+      );
+    }
+    if (profileId == 'ios') {
+      return SizedBox(width: tileSize, height: tileSize, child: Center(child: Icon(displayIcon, size: size, color: accent)));
+    }
+    if (treatment == IconTreatment.fluent) {
+      return Container(
+        width: tileSize,
+        height: tileSize,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: surface,
+          borderRadius: BorderRadius.circular(radiusValue.clamp(4.0, 9.0)),
+          border: Border.all(color: palette?.divider ?? theme.colorScheme.outlineVariant, width: 0.8),
         ),
-      IconTreatment.skeuomorphic => LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Color.lerp(background, Colors.white, 0.45)!,
-            background,
-            Color.lerp(background, Colors.black, 0.12)!,
+        child: Icon(displayIcon, size: size, color: accent),
+      );
+    }
+    if (treatment == IconTreatment.skeuomorphic) {
+      return Container(
+        width: tileSize,
+        height: tileSize,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color.lerp(surface, Colors.white, 0.48)!, surface, Color.lerp(surface, Colors.black, 0.09)!],
+          ),
+          borderRadius: BorderRadius.circular(radiusValue.clamp(2.0, 7.0)),
+          border: Border.all(color: palette?.border ?? theme.colorScheme.outline, width: 1),
+          boxShadow: const [
+            BoxShadow(color: Color(0x33FFFFFF), offset: Offset(0, 1)),
+            BoxShadow(color: Color(0x26000000), blurRadius: 2, offset: Offset(0, 2)),
           ],
         ),
-      IconTreatment.outline || IconTreatment.duotone || IconTreatment.fluent =>
-        null,
-    };
-    final borderColor = switch (treatment) {
-      IconTreatment.skeuomorphic =>
-        palette?.border ?? theme.colorScheme.outline,
-      IconTreatment.outline || IconTreatment.fluent =>
-        palette?.divider ?? theme.colorScheme.outlineVariant,
-      IconTreatment.duotone => accent.withOpacity(0.26),
-      IconTreatment.roundedFilled || IconTreatment.softRounded =>
-        Colors.white.withOpacity(0.30),
-    };
-    final shadowOpacity = switch (treatment) {
-      IconTreatment.softRounded => 0.16,
-      IconTreatment.skeuomorphic => 0.20,
-      IconTreatment.roundedFilled => 0.10,
-      IconTreatment.duotone || IconTreatment.outline || IconTreatment.fluent =>
-        0.035,
-    };
-
+        child: Center(child: Icon(displayIcon, size: size, color: palette?.accent ?? accent)),
+      );
+    }
+    final background = treatment == IconTreatment.duotone ? Color.lerp(accent, surface, 0.86)! : Color.lerp(accent, surface, 0.89)!;
+    final radius = BorderRadius.circular(treatment == IconTreatment.softRounded ? radiusValue.clamp(13.0, 21.0) : radiusValue.clamp(8.0, 15.0));
     return Container(
       width: tileSize,
       height: tileSize,
-      decoration: BoxDecoration(
-        color: background,
-        gradient: gradient,
-        borderRadius: radius,
-        border: Border.all(
-          color: borderColor,
-          width: geometry?.borderHairline ?? 0.8,
-        ),
-        boxShadow: [
-          if (shadowOpacity > 0)
-            BoxShadow(
-              color: Colors.black.withOpacity(
-                theme.brightness == Brightness.dark
-                    ? shadowOpacity * 0.9
-                    : shadowOpacity,
-              ),
-              blurRadius: tileSize *
-                  (treatment == IconTreatment.skeuomorphic ? 0.16 : 0.22),
-              offset: Offset(0, tileSize * 0.055),
-            ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: radius,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            if (treatment == IconTreatment.softRounded ||
-                treatment == IconTreatment.roundedFilled)
-              Positioned(
-                top: -tileSize * 0.34,
-                left: -tileSize * 0.16,
-                child: Container(
-                  width: tileSize * 0.88,
-                  height: tileSize * 0.72,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Colors.white.withOpacity(
-                      treatment == IconTreatment.softRounded ? 0.13 : 0.08,
-                    ),
-                  ),
-                ),
-              ),
-            Center(
-              child: Icon(
-                icon,
-                size: size,
-                color: iconColor,
-                shadows: treatment == IconTreatment.softRounded ||
-                        treatment == IconTreatment.roundedFilled
-                    ? [
-                        Shadow(
-                          color: Colors.black.withOpacity(0.12),
-                          blurRadius: tileSize * 0.07,
-                          offset: Offset(0, tileSize * 0.025),
-                        ),
-                      ]
-                    : null,
-              ),
-            ),
-            if (treatment == IconTreatment.skeuomorphic)
-              Positioned(
-                left: tileSize * 0.12,
-                right: tileSize * 0.12,
-                top: tileSize * 0.10,
-                child: Container(
-                  height: 1,
-                  color: Colors.white.withOpacity(0.62),
-                ),
-              ),
-            if (treatment == IconTreatment.softRounded)
-              Positioned(
-                left: tileSize * 0.18,
-                right: tileSize * 0.18,
-                bottom: tileSize * 0.075,
-                child: Container(
-                  height: 0.8,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.18),
-                    borderRadius: BorderRadius.circular(1),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: background, borderRadius: radius,
+        border: Border.all(color: palette?.border ?? theme.colorScheme.outlineVariant, width: 0.6)),
+      child: Icon(displayIcon, size: size, color: accent),
     );
   }
 }

@@ -18,6 +18,7 @@ import '../../state/browser_notifier.dart';
 import '../../state/providers.dart';
 import 'common.dart';
 import 'strasse_glyph.dart';
+import 'profile_icons.dart';
 import 'vault_access.dart';
 import 'internal_pages_content.dart';
 
@@ -415,6 +416,67 @@ class _SettingsCategory {
   );
 }
 
+class _SettingsCategoryEntry extends StatelessWidget {
+  final String profileId;
+  final _SettingsCategory category;
+  final bool selected;
+  final bool hasUpdate;
+  final VoidCallback onPressed;
+
+  const _SettingsCategoryEntry({required this.profileId, required this.category, required this.selected, required this.hasUpdate, required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = theme.extension<StrasseDesignTheme>()?.palette;
+    final isStrasse = profileId == 'strasse';
+    final isSafari = profileId == 'ios';
+    final icon = BrowserProfileIcons.category(profileId, category.id, fallback: category.icon);
+
+    if (isStrasse) {
+      return Material(
+        color: selected ? (palette?.selection ?? theme.colorScheme.primary.withOpacity(0.09)) : Colors.transparent,
+        borderRadius: BorderRadius.circular(9),
+        child: InkWell(
+          onTap: onPressed,
+          borderRadius: BorderRadius.circular(9),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+            child: Row(children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 150),
+                width: 3,
+                height: 34,
+                decoration: BoxDecoration(color: selected ? (palette?.accent ?? theme.colorScheme.primary) : Colors.transparent, borderRadius: BorderRadius.circular(3)),
+              ),
+              const SizedBox(width: 8),
+              StrasseGlyph(icon: icon, semanticId: category.id, tint: palette?.accent, size: 17, tileSize: 30),
+              const SizedBox(width: 10),
+              Expanded(child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(category.title, style: theme.textTheme.bodyMedium?.copyWith(color: selected ? palette?.accent : palette?.text, fontWeight: selected ? FontWeight.w600 : FontWeight.w500)),
+                  const SizedBox(height: 1),
+                  Text(category.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.labelSmall?.copyWith(color: palette?.textSecondary)),
+                ],
+              )),
+              if (hasUpdate) const Padding(padding: EdgeInsets.only(left: 6), child: Icon(Icons.circle, size: 7, color: Color(0xFFE24B4B))),
+            ]),
+          ),
+        ),
+      );
+    }
+    return StrasseMenuItem(
+      selected: selected,
+      leading: StrasseGlyph(icon: icon, semanticId: category.id, tint: category.tint, size: isSafari ? 18 : 19, tileSize: profileId == 'retro' ? 34 : profileId == 'oneui' ? 40 : 36),
+      title: category.title,
+      subtitle: category.subtitle,
+      trailing: hasUpdate ? const Icon(Icons.circle, size: 8, color: Color(0xFFE24B4B)) : null,
+      onPressed: onPressed,
+    );
+  }
+}
+
 class SettingsHubPage extends ConsumerStatefulWidget {
   final String initialSection;
   final VoidCallback? onClose;
@@ -657,26 +719,11 @@ class _SettingsHubPageState extends ConsumerState<SettingsHubPage> {
                 for (final category in items)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 2),
-                    child: StrasseMenuItem(
+                    child: _SettingsCategoryEntry(
+                      profileId: _profileId,
+                      category: category,
                       selected: _selected == category.id,
-                      leading: StrasseGlyph(
-                        icon: category.icon,
-                        tint: category.tint,
-                        size: 19,
-                        tileSize: 38,
-                      ),
-                      title: category.title,
-                      subtitle: category.subtitle,
-                      trailing: category.id == 'update' && updateAvailable
-                          ? Container(
-                              width: 8,
-                              height: 8,
-                              decoration: const BoxDecoration(
-                                color: Color(0xFFE24B4B),
-                                shape: BoxShape.circle,
-                              ),
-                            )
-                          : null,
+                      hasUpdate: category.id == 'update' && updateAvailable,
                       onPressed: () => _select(category.id),
                     ),
                   ),
@@ -757,15 +804,13 @@ class _SettingsHubPageState extends ConsumerState<SettingsHubPage> {
                 : Theme.of(context).colorScheme.primary.withOpacity(
                     isSamsung ? 0.16 : 0.11,
                   ),
-            avatar: isRetro
-                ? Icon(category.icon, size: 15, color: const Color(0xFF365C7B))
-                : Icon(
-                    category.icon,
-                    size: 17,
-                    color: selected
-                        ? Theme.of(context).colorScheme.primary
-                        : Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+            avatar: StrasseGlyph(
+              icon: BrowserProfileIcons.category(_profileId, category.id, fallback: category.icon),
+              semanticId: category.id,
+              tint: selected ? Theme.of(context).colorScheme.primary : category.tint,
+              size: 13,
+              tileSize: 24,
+            ),
             label: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
