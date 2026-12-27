@@ -403,3 +403,27 @@ Version gate: the global macOS 27 Liquid Glass slider is an operating-system app
 - Desktop classic starts with solid toolbar surfaces and no blur.
 - Desktop Liquid Glass uses a separate liquid surface token, 28 px backdrop blur, translucent toolbar layers and rounded floating tab surfaces.
 - On Windows, the desktop profile reproduces the macOS Safari visual language but remains StrasseBrowser running its configured rendering engine. It does not install or embed Apple's Safari.
+
+
+## macOS Safari capture references — supplemental screenshot set
+
+These direct image references supplement the official feature documentation above. They are identified by their source OS generation and must not be used interchangeably.
+
+| Generation / area | Direct image | What the image shows |
+|---|---|---|
+| Sequoia / Sonoma classic — General preferences | https://communities.apple.com/fr/content/attachment/f2bd1e85-d629-4e42-a44c-12157228f6da | Dark Safari General preferences pane: startup behavior, homepage, new windows/tabs, history retention and download location |
+| Classic Safari — Start Page and Reading List | https://imgix-blog.setapp.com/safari-sidebar-reading-list.webp?auto=format&ixlib=php-3.3.1&q=75 | Favorites row, frequently visited tiles, Privacy Report and Reading List sections |
+| Tahoe 26 Liquid Glass — complete Safari window | https://cdn.macstories.net/cleanshot-2025-09-03-at-13-49-01-2x-1756921798573.png | Full window with refreshed sidebar, sidebar collections, translucent toolbar and web content |
+| Tahoe 26 Liquid Glass — browser window | https://photos5.appleinsider.com/gallery/64064-133357-safari-26-in-macos-26-xl.jpg | Safari window, floating Smart Search, glass toolbar and the page beneath it |
+| Tahoe 26.4 — Settings > Tabs | https://images.macrumors.com/t/GURUu-oIxExcrAK7zt5HKEOPlW0%3D/1600x1200/smart/article-new/2026/02/macos-tahoe-26-4-compact.jpg | Exact Separate/Compact layout selection, open-page behavior, automatic tab closing and title/color checkboxes |
+| Tahoe 26 — Compact tab/toolbar detail | https://images.squarespace-cdn.com/content/v1/68181c3a4683f827d4bcbba1/1758147366494-OOKSVHELUH75VZ3B6PM8/Screenshot%2B2025-09-17%2Bat%2B3.15.37%E2%80%AFPM.jpeg | Close-up of traffic lights, sidebar control, back/forward capsule and compact tabs integrated with toolbar |
+
+### macOS Separate and Compact behavior
+
+Apple's current Safari window guide explicitly distinguishes the two layouts: Separate keeps tabs below the toolbar; Compact moves tabs into the toolbar, with the active tab becoming the Smart Search field. The safariMacTabLayout preference now controls that distinction in StrasseBrowser.
+
+Implementation mapping:
+- separate is the default and keeps a distinct tab strip below the toolbar.
+- compact hides the standalone tab strip and moves the tabs into the toolbar row beside Smart Search.
+- The macOS Liquid Glass material setting remains independent of this layout setting.
+- Safari vertical tabs are a later, separately version-gated behavior (macOS 27.3 or later); they are not treated as the default Tahoe or Sequoia layout.
