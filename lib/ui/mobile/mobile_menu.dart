@@ -11,6 +11,7 @@ import '../../state/providers.dart';
 import '../shared/actions.dart';
 import '../shared/common.dart';
 import '../shared/strasse_glyph.dart';
+import '../shared/profile_icons.dart';
 import 'mobile_actions.dart';
 import 'toolbar_editor.dart';
 
@@ -381,7 +382,9 @@ class _MenuQuickActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final profileId = theme.extension<StrasseDesignTheme>()?.profile.id ?? 'strasse';
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Row(
@@ -412,7 +415,7 @@ class _MenuQuickActions extends StatelessWidget {
                           shape: BoxShape.circle,
                         ),
                         child: Icon(
-                          action.$2,
+                          BrowserProfileIcons.action(profileId, action.$3, fallback: action.$2),
                           color: colors.onSurface,
                           size: 20,
                         ),
@@ -453,6 +456,7 @@ class _MenuRow extends ConsumerWidget {
     final design = theme.extension<StrasseDesignTheme>();
     final viewport = design?.viewport;
     final profile = design?.profile;
+    final profileId = profile?.id ?? 'strasse';
     final isChrome = profile?.id == 'material';
     final isEdge = profile?.id == 'fluent';
     final isSamsung = profile?.id == 'oneui';
@@ -500,7 +504,7 @@ class _MenuRow extends ConsumerWidget {
                       ],
                     ),
                     child: Icon(
-                      def.icon,
+                      BrowserProfileIcons.action(profileId, def.id, fallback: def.icon),
                       size: 20,
                       color: active
                           ? const Color(0xFF174F81)
@@ -530,7 +534,7 @@ class _MenuRow extends ConsumerWidget {
                           : null,
                     ),
                     child: Icon(
-                      def.icon,
+                      BrowserProfileIcons.action(profileId, def.id, fallback: def.icon),
                       size: 21,
                       color: active ? colors.primary : colors.secondary,
                     ),

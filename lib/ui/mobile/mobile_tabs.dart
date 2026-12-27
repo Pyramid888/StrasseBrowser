@@ -7,6 +7,7 @@ import '../../services/i18n.dart';
 import '../../state/browser_notifier.dart';
 import '../../state/providers.dart';
 import '../shared/actions.dart';
+import '../shared/profile_icons.dart';
 import '../shared/banners.dart';
 import '../shared/common.dart';
 import 'mobile_actions.dart';
@@ -453,7 +454,7 @@ class _TabCard extends StatelessWidget {
                         ? const Color(0xFFDCE8F3)
                         : const Color(0xAA000000),
                     child: Icon(
-                      Icons.close_rounded,
+                      BrowserProfileIcons.action(profileId, 'close', fallback: Icons.close_rounded),
                       size: isRetro ? 13 : 15,
                       color: isRetro
                           ? const Color(0xFF264D6D)

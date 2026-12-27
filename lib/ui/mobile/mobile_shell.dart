@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:strasse_design_system/strasse_design_system.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../core/theme.dart';
+import '../shared/profile_icons.dart';
 import '../../core/utils.dart';
 import '../../data/models.dart';
 import '../../engine/browser_engine_controller.dart';
@@ -658,18 +659,21 @@ class _MobileShellState extends ConsumerState<MobileShell> {
     final isSamsung = profileId == 'oneui';
     final isChrome = profileId == 'material';
     final isEdge = profileId == 'fluent';
+    final isStrasse = profileId == 'strasse';
     final safariGlass = isSafari &&
         viewport?.surfaceTreatment == SurfaceTreatment.liquid;
     final toolbarHeight = viewport?.toolbarHeight ?? 60;
     final toolbarRadius = isRetro
         ? 4.0
-        : isSamsung || isChrome
+        : isChrome
             ? 0.0
-            : isEdge
-                ? 14.0
-                : isSafari
-                    ? (safariGlass ? 20.0 : 12.0)
-                    : viewport?.panelRadius ?? 22;
+            : isSamsung
+                ? 22.0
+                : isEdge
+                    ? 15.0
+                    : isSafari
+                        ? (safariGlass ? 22.0 : 10.0)
+                        : viewport?.panelRadius ?? 16;
     final safeBottom = MediaQuery.of(context).padding.bottom;
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
@@ -686,9 +690,9 @@ class _MobileShellState extends ConsumerState<MobileShell> {
         height: toolbarHeight + safeBottom,
         child: Padding(
           padding: EdgeInsets.fromLTRB(
-            isSamsung || isChrome ? 0 : 12,
-            isSamsung || isChrome ? 0 : 4,
-            isSamsung || isChrome ? 0 : 12,
+            isChrome ? 0 : 12,
+            isChrome ? 0 : 4,
+            isChrome ? 0 : 12,
             safeBottom,
           ),
           child: ClipRRect(
@@ -723,9 +727,7 @@ class _MobileShellState extends ConsumerState<MobileShell> {
                         : (palette?.border ?? cs.outlineVariant)
                             .withOpacity(isSamsung || isChrome ? 0.55 : 0.75),
                   ),
-                  boxShadow: isSamsung ||
-                          isChrome ||
-                          (isSafari && !safariGlass)
+                  boxShadow: isChrome || isStrasse || (isSafari && !safariGlass)
                       ? const []
                       : [
                           BoxShadow(
@@ -824,7 +826,7 @@ class _MobileShellState extends ConsumerState<MobileShell> {
                                   clipBehavior: Clip.none,
                                   children: [
                                     Icon(
-                                      kActions[id]!.icon,
+                                      BrowserProfileIcons.action(profileId, id, fallback: kActions[id]!.icon),
                                       size: viewport?.toolbarIconSize ?? 25,
                                       color: MobileActions.isActive(ref, id) ? cs.primary : null,
                                     ),
@@ -847,7 +849,7 @@ class _MobileShellState extends ConsumerState<MobileShell> {
                                   ],
                                 )
                               : Icon(
-                                  kActions[id]!.icon,
+                                  BrowserProfileIcons.action(profileId, id, fallback: kActions[id]!.icon),
                                   size: id == 'back' || id == 'forward'
                                       ? (viewport?.toolbarIconSize ?? 22)
                                       : (viewport?.toolbarIconSize ?? 25),

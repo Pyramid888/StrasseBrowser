@@ -20,6 +20,7 @@ import '../shared/vault_access.dart';
 import '../shared/banners.dart';
 import '../shared/common.dart';
 import '../shared/home_view.dart';
+import '../shared/profile_icons.dart';
 import '../shared/internal_page.dart';
 import '../shared/panels.dart';
 import '../shared/settings_view.dart';
@@ -602,6 +603,8 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
             if (appMode)
               _AppBarDesktop(tab: tab!)
             else ...[
+              if (!safariDesktop && !retroDesktop)
+                _ProfileDesktopTitleBar(profileId: design?.profile.id ?? 'strasse'),
               if (safariDesktop) ...[
                 _SafariDesktopTitleBar(title: tab?.displayTitle ?? 'Safari'),
                 _SafariDesktopMenuBar(onAction: safariMenuAction),
@@ -931,6 +934,79 @@ class _IE8DesktopMenuBar extends StatelessWidget {
   }
 }
 
+class _ProfileDesktopTitleBar extends StatelessWidget {
+  final String profileId;
+  const _ProfileDesktopTitleBar({required this.profileId});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final design = theme.extension<StrasseDesignTheme>();
+    final palette = design?.palette;
+    final isStrasse = profileId == 'strasse';
+    final isOneUi = profileId == 'oneui';
+    final isChrome = profileId == 'material';
+    final isEdge = profileId == 'fluent';
+    final title = isOneUi ? 'Samsung Internet' : isChrome ? 'Google Chrome' : isEdge ? 'Microsoft Edge' : 'StrasseBrowser';
+    final bar = Container(
+      width: double.infinity,
+      height: isStrasse ? 40 : isOneUi ? 42 : 36,
+      decoration: BoxDecoration(
+        color: palette?.toolbar ?? theme.colorScheme.surface,
+        border: Border(bottom: BorderSide(color: palette?.divider ?? theme.colorScheme.outlineVariant)),
+      ),
+      child: Row(children: [
+        const SizedBox(width: 16),
+        if (isStrasse)
+          Container(
+            width: 23, height: 23,
+            decoration: BoxDecoration(color: palette?.selection, borderRadius: BorderRadius.circular(7)),
+            child: Icon(Icons.route_outlined, size: 15, color: palette?.accent),
+          )
+        else
+          Icon(BrowserProfileIcons.action(profileId, 'home', fallback: Icons.public_rounded),
+            size: 16, color: palette?.textSecondary),
+        const SizedBox(width: 9),
+        Text(isStrasse ? 'STRASSE' : title, style: TextStyle(
+          color: palette?.textSecondary ?? theme.colorScheme.onSurfaceVariant,
+          fontSize: isStrasse ? 12 : 11.5,
+          letterSpacing: isStrasse ? 1.6 : 0,
+          fontWeight: FontWeight.w600,
+        )),
+        const SizedBox(width: 14),
+        Expanded(
+          child: DragToMoveArea(
+            child: GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onDoubleTap: () async {
+                if (await windowManager.isMaximized()) {
+                  await windowManager.unmaximize();
+                } else {
+                  await windowManager.maximize();
+                }
+              },
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+        SizedBox(
+          width: 138,
+          height: double.infinity,
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: _WindowButtons(height: isStrasse ? 34 : isOneUi ? 36 : 32),
+          ),
+        ),
+      ]),
+    );
+    if (!isEdge) return bar;
+    return ClipRect(child: BackdropFilter(
+      filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+      child: bar,
+    ));
+  }
+}
+
 class _SafariDesktopTitleBar extends StatelessWidget {
   final String title;
 
@@ -1122,6 +1198,7 @@ class _TabStrip extends ConsumerWidget {
         design?.profile.geometry.radiusMedium ??
         12;
     final tabStrip = Container(
+      width: double.infinity,
       height: stripHeight,
       color: bg,
       padding: EdgeInsets.only(
@@ -1167,13 +1244,13 @@ class _TabStrip extends ConsumerWidget {
                   ));
                 }
               }
-              items.add(_StripButton(icon: Icons.add_rounded, tooltip: 'Nouvel onglet (Ctrl+T)', onTap: () => nb.openTab()));
+              items.add(_StripButton(icon: BrowserProfileIcons.action(design?.profile.id ?? 'strasse', 'newTab', fallback: Icons.add_rounded), tooltip: 'Nouvel onglet (Ctrl+T)', onTap: () => nb.openTab()));
               return Row(mainAxisSize: MainAxisSize.min, children: items);
             }),
           )
         else
-          _StripButton(icon: Icons.add_rounded, tooltip: 'Nouvel onglet (Ctrl+T)', onTap: () => nb.openTab()),
-        _StripButton(icon: Icons.keyboard_arrow_down_rounded, tooltip: 'Lister tous les onglets', onTap: onTabList),
+          _StripButton(icon: BrowserProfileIcons.action(design?.profile.id ?? 'strasse', 'newTab', fallback: Icons.add_rounded), tooltip: 'Nouvel onglet (Ctrl+T)', onTap: () => nb.openTab()),
+        _StripButton(icon: BrowserProfileIcons.action(design?.profile.id ?? 'strasse', 'tabs', fallback: Icons.keyboard_arrow_down_rounded), tooltip: 'Lister tous les onglets', onTap: onTabList),
         Expanded(
           child: DragToMoveArea(
             child: GestureDetector(
@@ -1183,10 +1260,7 @@ class _TabStrip extends ConsumerWidget {
             ),
           ),
         ),
-        if (safariDesktop || design?.profile.id == 'retro')
-          const SizedBox(width: 8)
-        else
-          const _WindowButtons(),
+        const SizedBox(width: 8),
       ]),
     );
     return _safariGlassSurface(context, tabStrip);
@@ -1851,7 +1925,8 @@ class _AeroCaptionButtonState extends State<_AeroCaptionButton> {
 }
 
 class _WindowButtons extends StatefulWidget {
-  const _WindowButtons();
+  final double height;
+  const _WindowButtons({this.height = 42});
   @override
   State<_WindowButtons> createState() => _WindowButtonsState();
 }
@@ -1882,10 +1957,10 @@ class _WindowButtonsState extends State<_WindowButtons> with WindowListener {
   @override
   Widget build(BuildContext context) {
     final profileId = Theme.of(context).extension<StrasseDesignTheme>()?.profile.id ?? 'strasse';
-    return Row(children: [
-      _WinBtn(icon: Icons.remove_rounded, onTap: windowManager.minimize, profileId: profileId),
-      _WinBtn(icon: _max ? Icons.filter_none_rounded : Icons.crop_square_rounded, small: _max, onTap: () => _max ? windowManager.unmaximize() : windowManager.maximize(), profileId: profileId),
-      _WinBtn(icon: Icons.close_rounded, danger: true, onTap: windowManager.close, profileId: profileId),
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      _WinBtn(icon: Icons.remove_rounded, onTap: windowManager.minimize, profileId: profileId, height: widget.height),
+      _WinBtn(icon: _max ? Icons.filter_none_rounded : Icons.crop_square_rounded, small: _max, onTap: () => _max ? windowManager.unmaximize() : windowManager.maximize(), profileId: profileId, height: widget.height),
+      _WinBtn(icon: Icons.close_rounded, danger: true, onTap: windowManager.close, profileId: profileId, height: widget.height),
     ]);
   }
 }
@@ -1896,7 +1971,8 @@ class _WinBtn extends StatefulWidget {
   final bool danger;
   final bool small;
   final String profileId;
-  const _WinBtn({required this.icon, required this.onTap, required this.profileId, this.danger = false, this.small = false});
+  final double height;
+  const _WinBtn({required this.icon, required this.onTap, required this.profileId, this.height = 42, this.danger = false, this.small = false});
   @override
   State<_WinBtn> createState() => _WinBtnState();
 }
@@ -1908,13 +1984,16 @@ class _WinBtnState extends State<_WinBtn> {
     final theme = Theme.of(context);
     final edge = widget.profileId == 'fluent';
     final samsung = widget.profileId == 'oneui';
+    final strasse = widget.profileId == 'strasse';
     final hoveredColor = widget.danger
-        ? const Color(0xFFE81123)
-        : edge
-            ? theme.colorScheme.primary.withOpacity(0.12)
-            : samsung
-                ? theme.colorScheme.primary.withOpacity(0.10)
-                : Colors.black.withOpacity(0.08);
+        ? (strasse ? const Color(0xFFD94A48) : const Color(0xFFE81123))
+        : strasse
+            ? (theme.extension<StrasseDesignTheme>()?.palette.selection ?? theme.colorScheme.primary.withOpacity(0.10))
+            : edge
+                ? theme.colorScheme.primary.withOpacity(0.12)
+                : samsung
+                    ? theme.colorScheme.primary.withOpacity(0.10)
+                    : Colors.black.withOpacity(0.08);
     return MouseRegion(
       onEnter: (_) => setState(() => _h = true),
       onExit: (_) => setState(() => _h = false),
@@ -1923,7 +2002,7 @@ class _WinBtnState extends State<_WinBtn> {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 90),
           width: 46,
-          height: 42,
+          height: widget.height,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: _h ? hoveredColor : Colors.transparent,
@@ -1967,6 +2046,8 @@ class _NavBar extends ConsumerWidget {
     final viewport = design?.viewport;
     final palette = design?.palette;
     final retroDesktop = design?.profile.id == 'retro';
+    final profileId = design?.profile.id ?? 'strasse';
+    final strasseDesktop = profileId == 'strasse';
     final edgeDesktop = design?.profile.id == 'fluent';
     final ids = s
         .list('desktopToolbar', kDefaultToolbarDesktop)
@@ -2029,6 +2110,9 @@ class _NavBar extends ConsumerWidget {
         default:
           if (!MobileLikeEnabled.enabled(ref, id)) f = null;
       }
+      if (!(id == 'reload' && tab?.isLoading == true)) {
+        icon = BrowserProfileIcons.action(profileId, id, fallback: icon);
+      }
       final active = MobileLikeEnabled.active(ref, id);
       final highlighted = (id == 'shield' && (st.secretView || s.b('isolationMode', false))) || active;
       if (id == 'menu') {
@@ -2082,7 +2166,7 @@ class _NavBar extends ConsumerWidget {
               ),
           ],
           icon: Icon(
-            Icons.more_vert_rounded,
+            BrowserProfileIcons.action(profileId, 'menu', fallback: Icons.more_vert_rounded),
             color: highlighted ? cs.primary : null,
           ),
         );
@@ -2163,7 +2247,12 @@ class _NavBar extends ConsumerWidget {
                 bottom: BorderSide(color: Color(0xFF8DA8C0)),
               ),
             )
-          : BoxDecoration(
+          : strasseDesktop
+              ? BoxDecoration(
+                  color: palette?.toolbar ?? cs.surface,
+                  border: Border(bottom: BorderSide(color: palette?.divider ?? cs.outlineVariant)),
+                )
+              : BoxDecoration(
               color: glass
                   ? (palette?.toolbar ?? cs.surface).withOpacity(0.52)
                   : fluentAcrylic
@@ -2680,13 +2769,14 @@ class _SidebarRail extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final cs = Theme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final profileId = theme.extension<StrasseDesignTheme>()?.profile.id ?? 'strasse';
     Widget btn(String id, IconData icon, String tip) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 2),
           child: IconButton(
             tooltip: tip,
-            icon: Icon(icon, size: 20),
+            icon: Icon(BrowserProfileIcons.action(profileId, id, fallback: icon), size: 20),
             style: IconButton.styleFrom(backgroundColor: current == id ? cs.primary.withOpacity(0.18) : null),
             onPressed: () => onSelect(id),
           ),

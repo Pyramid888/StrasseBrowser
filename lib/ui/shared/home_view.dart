@@ -296,6 +296,7 @@ class HomeView extends ConsumerWidget {
     if (secret) return const _SecretHome();
     final profile = Theme.of(context).extension<StrasseDesignTheme>()?.profile.id;
     if (profile == 'ios' && desktop) return const _SafariDesktopHome();
+    if (profile == 'strasse') return _StrasseStartPage(desktop: desktop, onSearch: onSearch);
     if (profile == 'oneui' ||
         profile == 'material' ||
         profile == 'fluent' ||
@@ -307,6 +308,197 @@ class HomeView extends ConsumerWidget {
       );
     }
     return desktop ? _DesktopHome() : _MobileHome(onSearch: onSearch);
+  }
+}
+
+class _StrasseStartPage extends ConsumerStatefulWidget {
+  final bool desktop;
+  final VoidCallback? onSearch;
+  const _StrasseStartPage({required this.desktop, this.onSearch});
+  @override
+  ConsumerState<_StrasseStartPage> createState() => _StrasseStartPageState();
+}
+
+class _StrasseStartPageState extends ConsumerState<_StrasseStartPage> {
+  final TextEditingController _search = TextEditingController();
+  final FocusNode _focus = FocusNode();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit(String value) async {
+    if (value.trim().isEmpty) return;
+    await ref.read(browserProvider.notifier).navigate(value.trim());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = theme.extension<StrasseDesignTheme>()?.palette;
+    final colors = theme.colorScheme;
+    final bookmarks = ref.watch(bookmarksProvider(null));
+    final history = ref.watch(historyGroupedProvider(''));
+    final wide = widget.desktop;
+
+    Widget searchBox() => Container(
+      constraints: const BoxConstraints(maxWidth: 760, minHeight: 54),
+      decoration: BoxDecoration(
+        color: palette?.surface ?? colors.surface,
+        borderRadius: BorderRadius.circular(wide ? 12 : 15),
+        border: Border.all(color: palette?.border ?? colors.outlineVariant),
+      ),
+      child: Row(children: [
+        const SizedBox(width: 16),
+        Icon(Icons.search_rounded, color: palette?.textSecondary, size: 21),
+        const SizedBox(width: 12),
+        Expanded(child: TextField(
+          controller: _search,
+          focusNode: _focus,
+          textInputAction: TextInputAction.search,
+          onSubmitted: _submit,
+          decoration: InputDecoration(
+            hintText: 'Rechercher ou saisir une adresse',
+            border: InputBorder.none,
+            isDense: true,
+            hintStyle: TextStyle(color: palette?.textMuted),
+          ),
+        )),
+        if (wide)
+          Padding(
+            padding: const EdgeInsets.only(right: 14),
+            child: Text('Entrée ↵', style: theme.textTheme.labelSmall?.copyWith(color: palette?.textMuted)),
+          )
+        else
+          IconButton(
+            tooltip: 'Rechercher',
+            onPressed: () => _submit(_search.text),
+            icon: Icon(Icons.arrow_forward_rounded, color: palette?.accent),
+          ),
+      ]),
+    );
+
+    Widget favourites() => bookmarks.when(
+      loading: () => const SizedBox(height: 52),
+      error: (_, __) => const SizedBox.shrink(),
+      data: (items) {
+        final saved = items.where((item) => !item.isFolder).take(12).toList();
+        if (saved.isEmpty) return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          child: Text('Les favoris que vous ajouterez apparaîtront ici.',
+            style: theme.textTheme.bodySmall?.copyWith(color: palette?.textSecondary)),
+        );
+        return Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            for (final item in saved)
+              SizedBox(
+                width: wide ? 188 : 156,
+                child: Material(
+                  color: palette?.surface ?? colors.surface,
+                  borderRadius: BorderRadius.circular(11),
+                  child: InkWell(
+                    onTap: () => ref.read(browserProvider.notifier).navigate(item.url),
+                    borderRadius: BorderRadius.circular(11),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                      child: Row(children: [
+                        FaviconView(url: item.url, size: 20),
+                        const SizedBox(width: 10),
+                        Expanded(child: Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(color: palette?.text))),
+                      ]),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+
+    final recent = history.when(
+      loading: () => const <HistoryItem>[],
+      error: (_, __) => const <HistoryItem>[],
+      data: (groups) => groups.values.expand((items) => items).take(5).toList(),
+    );
+
+    return ColoredBox(
+      color: palette?.canvas ?? theme.scaffoldBackgroundColor,
+      child: LayoutBuilder(builder: (context, constraints) {
+        final narrow = constraints.maxWidth < 720;
+        return ListView(
+          padding: EdgeInsets.fromLTRB(narrow ? 22 : 54, wide ? 58 : 28, narrow ? 22 : 54, 40),
+          children: [
+            Row(children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(color: palette?.selection, borderRadius: BorderRadius.circular(9)),
+                child: Icon(Icons.route_outlined, color: palette?.accent, size: 21),
+              ),
+              const SizedBox(width: 11),
+              Text('STRASSE', style: theme.textTheme.titleSmall?.copyWith(
+                letterSpacing: 2.2, fontWeight: FontWeight.w700, color: palette?.text)),
+              const SizedBox(width: 8),
+              Text('BROWSER', style: theme.textTheme.labelSmall?.copyWith(
+                letterSpacing: 1.5, color: palette?.textMuted)),
+              const Spacer(),
+              if (wide) IconButton(
+                tooltip: 'Paramètres',
+                onPressed: () => Actions.run(context, ref, 'settings'),
+                icon: Icon(Icons.tune_rounded, color: palette?.textSecondary),
+              ),
+            ]),
+            SizedBox(height: wide ? 64 : 34),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Le web, sans détour.', style: theme.textTheme.headlineMedium?.copyWith(
+                    fontSize: wide ? 36 : 28, height: 1.1, letterSpacing: -1.1,
+                    fontWeight: FontWeight.w600, color: palette?.text)),
+                  const SizedBox(height: 10),
+                  Text('Un espace clair pour naviguer, retrouver et organiser vos pages.',
+                    style: theme.textTheme.bodyMedium?.copyWith(color: palette?.textSecondary)),
+                  const SizedBox(height: 24),
+                  searchBox(),
+                ],
+              ),
+            ),
+            SizedBox(height: wide ? 50 : 34),
+            Row(children: [
+              Text('Favoris', style: theme.textTheme.titleMedium?.copyWith(
+                color: palette?.text, fontWeight: FontWeight.w600)),
+              const Spacer(),
+              TextButton(onPressed: () => Actions.run(context, ref, 'bookmarks'), child: const Text('Gérer')),
+            ]),
+            const SizedBox(height: 10),
+            favourites(),
+            if (wide && recent.isNotEmpty) ...[
+              const SizedBox(height: 38),
+              Text('Récemment consultés', style: theme.textTheme.titleMedium?.copyWith(
+                color: palette?.text, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 10),
+              for (final item in recent)
+                ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: FaviconView(url: item.url, size: 18),
+                  title: Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  subtitle: Text(item.url, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  onTap: () => ref.read(browserProvider.notifier).navigate(item.url),
+                ),
+            ],
+          ],
+        );
+      }),
+    );
   }
 }
 
