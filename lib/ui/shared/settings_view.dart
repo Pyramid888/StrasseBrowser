@@ -424,7 +424,7 @@ class SettingsHubPage extends ConsumerStatefulWidget {
   });
 
   @override
-  State<SettingsHubPage> createState() => _SettingsHubPageState();
+  ConsumerState<SettingsHubPage> createState() => _SettingsHubPageState();
 }
 
 class _SettingsHubPageState extends ConsumerState<SettingsHubPage> {
