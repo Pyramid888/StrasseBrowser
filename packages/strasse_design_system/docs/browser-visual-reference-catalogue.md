@@ -155,3 +155,72 @@ For each platform profile, capture and compare these states:
 ## Copyright and provenance
 
 Only URLs and descriptive metadata are stored here. The repository does not package or redistribute screenshots owned by Apple, Google, Microsoft, Samsung or third-party publishers. Product names are used solely to identify the visual references. StrasseBrowser's implementation should use original Flutter components and original icon assets.
+
+
+## Safari screenshot set — kept strictly separated by generation
+
+### Classic iPhone Safari (iOS 16 / 17 / 18 visual family)
+
+These references are for the classic, non-Liquid-Glass presentation. Do not mix them with iOS 26/27 screenshots when implementing the default Safari profile.
+
+| Area | Screenshot / source | Evidence |
+|---|---|---|
+| iOS 17 main Safari settings and search options | https://cdn.ipadizate.com/2023/08/safari-ios-179.jpg | Settings categories, search engine, search suggestions, AutoFill, Favorites, pop-up blocking, extensions and downloads |
+| iOS 18 Safari settings — General and Tabs | https://certo-software.imgix.net/app/uploads/2023/12/5a-and-5b-700x674.png?auto=format | AutoFill, Favorites, Block Pop-ups, Extensions, Downloads, Tab Bar / Single Tab and link-opening behavior |
+| iOS 18 Safari settings — dark appearance and downloads | https://images.macrumors.com/t/Apwxks5_3yFxnZbSGvWxt6LaUxM%3D/1600x0/article-new/2019/08/how-to-customize-when-safari-download-manager-clears-ios-1.jpg | System Settings list, Safari entry, search settings, download destination and tab options; older iOS version, use only for shared legacy grouping |
+| iOS 18 Page Menu | https://www.cultofmac.com/how-to/new-safari-features | Contemporary screenshots and descriptions of Page Menu, Hide Distracting Items, Reader, extension actions, text size and per-site settings |
+| iOS 18 Safari settings and privacy options | https://static1.squarespace.com/static/585eab71893fc0e1cd0335b2/t/67e19687ce9e053e0dc8681c/1742837390360/SIG%2B-%2BNew%2BSafari%2Bfeatures%2Bin%2BmacOS%2B15%2B%26%2BiOS%2B18.pdf#page=3 | Privacy & Security and Advanced panes, including tracking protection, IP hiding, warnings, website data and fingerprinting controls |
+| iOS 18 official settings reference | https://support.apple.com/guide/iphone/customize-your-safari-settings-iphb3100d149/ios | Apple documentation for Start Page, Page Menu, display controls and privacy settings |
+| iOS 18 private browsing | https://support.apple.com/guide/iphone/browse-the-web-privately-iphb01fc3c85/ios | Private tabs, lock behavior and privacy controls |
+
+### Liquid Glass Safari (iOS 26 / iOS 27 visual family)
+
+These references are exclusively for the opt-in Liquid Glass appearance. They must not be used to define the default classic profile.
+
+| Area | Screenshot / source | Evidence |
+|---|---|---|
+| iOS 26 Safari settings — tab layout choices | https://images.macrumors.com/t/59DITWRGEAirFyQKzzE5B3yP9u8%3D/1200x1200/article-new/2025/06/ios-26-safari-options.jpg | Actual Settings screen with Compact, Bottom and Top options, Landscape Tab Bar, Website Tinting, Open Links and Close Tabs |
+| iOS 26 Safari compact floating toolbar | https://9to5mac.com/2025/06/09/safari-gets-the-ios-26-treatment-with-new-liquid-glass-interface/ | Floating translucent tab bar, edge-to-edge content, controls revealed on tap and scroll collapse |
+| iOS 26 Safari toolbar modes | https://9to5mac.com/2025/09/15/iphone-ios-26-safari-new-compact-design/ | Side-by-side Compact, Bottom and Top toolbar variants |
+| iOS 26 Safari full feature gallery | https://www.macrumors.com/guide/ios-26-safari-features/ | Liquid Glass address field, tab overview, tab groups, Page Menu, web apps and privacy changes |
+| iOS 26 Safari official feature summary | https://www.apple.com/ph/os/pdf/All_New_Features_iOS_26_Sept_2025.pdf#page=4 | Apple-documented rounded floating tab design, three tab layouts and privacy changes |
+| iOS 27 Safari Liquid Glass appearance comparison | https://www.macstories.net/stories/ios-and-ipados-27-review/2/ | Clear, default and tinted material comparisons, including Safari address field |
+| iOS 27 appearance behavior | https://www.macstories.net/stories/ios-and-ipados-27-review/2/ | Appearance controls and material adjustments; keep distinct from the iOS 26-only implementation baseline |
+
+### Safari settings architecture — implementation map
+
+The settings surface should be treated as a first-class Safari screen, not as a generic list with an Apple-like color palette.
+
+**iPhone/iPad classic family**
+- General: AutoFill, Favorites, pop-up blocking, extensions, downloads.
+- Tabs: Tab Bar / Single Tab where supported by that generation, landscape tab bar, link opening, close-tab policy.
+- Search: search engine, suggestions, quick website search and preload top hit.
+- Privacy & Security: cross-site tracking, IP address protection, fraudulent-site warning, cookie policy, privacy-preserving measurement.
+- Website settings: camera, microphone, location, page zoom, Reader and desktop-site behavior.
+- Advanced: website data, JavaScript and experimental/developer options when available.
+- Private browsing: separate tab group and locked state where supported.
+
+**iPhone/iPad Liquid Glass family**
+- Preserve the same major settings groups, but the Tabs group must expose the Compact / Bottom / Top layout choices.
+- The Compact layout has a floating bottom address control with a separate overflow action; Bottom and Top preserve the familiar visible toolbar actions while adopting floating translucent materials.
+- The browser chrome collapses while scrolling and expands on reverse scroll.
+- Liquid Glass is a separate material layer: do not flatten it into a translucent solid color. The reference shows content visible through the floating controls, with material response changing as the page underneath changes.
+- iOS 27 material appearance controls belong to system-level Appearance settings; they are not Safari's own tab-layout selector. StrasseBrowser's requested app-level Liquid Glass checkbox is a deliberate product preference and must be clearly distinguished from Apple's system setting.
+
+**macOS**
+- General, Tabs, AutoFill, Search, Security, Privacy, Websites, Profiles, Extensions and Advanced must have separate panes, matching Apple's documented settings categories.
+- Use the actual desktop settings window structure, not the mobile grouped-list page scaled up.
+
+## Additional settings-screen references for the other browser families
+
+| Browser / platform | Screenshot / source | Evidence |
+|---|---|---|
+| Samsung Internet mobile settings and privacy dashboard | https://images.airdroid.com/parent-control/access-secret-mode-settings.jpg | Home quick-access, bottom menu, Internet settings, Privacy dashboard, Personal browsing data and Secret mode settings |
+| Samsung Internet Secret mode dark settings | https://r2.community.samsung.com/t5/image/serverpage/image-id/2884566iBE144D5E8147241D/image-size/large?px=999&v=v2 | Dark Personal browsing data and Secret mode settings |
+| Edge Android settings and tracking prevention | https://blog.en.uptodown.com/files/2022/04/Edge-2.jpeg | Main settings categories and detailed tracking-prevention modes |
+| IE8 Internet Options — Content tab | https://3.bp.blogspot.com/_oBYDjwejl8o/TS7OrPBJCHI/AAAAAAAAAHU/J2EIqbVDMog/s1600/Internet%2BOptiond%2BIE%2B8%2BContent%2BTab.JPG | Actual legacy tabbed dialog with Content Advisor, certificates, AutoComplete and feeds |
+| IE8 Internet Options — all settings tabs | https://screenshotcentral.blogspot.com/2011/01/internet-explorer-8-options-screenshot.html | Classic dialog tab row: General, Security, Privacy, Content, Connections, Programs and Advanced |
+
+## Version separation rule
+
+The Safari theme registry now treats the default iOS/macOS profile as the classic family. Liquid Glass is an explicit user preference, stored separately from the theme ID. A screenshot from iOS 26/27 must never be used to tune the classic profile, and a screenshot from iOS 16/17/18 must never be used to tune the Liquid Glass profile.
