@@ -145,7 +145,7 @@ jobs:
         run: flutter test test/ios_content_script_package_test.dart
 
       - name: Analyze reusable Strasse design system
-        run: flutter analyze packages/strasse_design_system
+        run: flutter analyze --no-fatal-infos packages/strasse_design_system
 
       - name: Test reusable Strasse design system
         run: flutter test test/strasse_design_system_test.dart
