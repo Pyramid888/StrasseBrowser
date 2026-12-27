@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart' hide Text, Actions;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:strasse_design_system/strasse_design_system.dart';
@@ -430,6 +432,16 @@ class SettingsHubPage extends ConsumerStatefulWidget {
 class _SettingsHubPageState extends ConsumerState<SettingsHubPage> {
   final TextEditingController _search = TextEditingController();
   String _selected = 'general';
+  String _profileId = 'strasse';
+
+  String get _settingsTitle => switch (_profileId) {
+        'material' => 'Settings',
+        'fluent' => 'Settings',
+        'oneui' => 'Paramètres Internet',
+        'ios' => 'Réglages Safari',
+        'retro' => 'Options Internet',
+        _ => 'Paramètres',
+      };
 
   static const _categories = <_SettingsCategory>[
     _SettingsCategory(
@@ -567,13 +579,55 @@ class _SettingsHubPageState extends ConsumerState<SettingsHubPage> {
   }
 
   Widget _desktopSidebar() {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final items = _filteredCategories;
     final updateAvailable =
         ref.watch(appUpdateProvider).valueOrNull?.updateAvailable == true;
-    return Container(
+    final isEdge = _profileId == 'fluent';
+    final isChrome = _profileId == 'material';
+    final isSamsung = _profileId == 'oneui';
+    final isSafari = _profileId == 'ios';
+    final isRetro = _profileId == 'retro';
+    final base = theme.extension<StrasseDesignTheme>()?.palette.surface ??
+        colors.surfaceContainerLow;
+    final sidebar = Container(
       width: 276,
-      color: colors.surfaceContainerLow,
+      decoration: BoxDecoration(
+        color: isEdge
+            ? base.withOpacity(0.82)
+            : isRetro
+                ? const Color(0xFFDCE8F3)
+                : isChrome
+                    ? const Color(0xFFF8F9FA)
+                    : isSamsung
+                        ? const Color(0xFFF2F3F6)
+                        : isSafari
+                            ? const Color(0xFFF2F2F7)
+                            : colors.surfaceContainerLow,
+        gradient: isRetro
+            ? const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Color(0xFFF5F9FD),
+                  Color(0xFFDCE8F3),
+                  Color(0xFFC9D8E6),
+                ],
+              )
+            : null,
+        border: isRetro
+            ? const Border(
+                right: BorderSide(color: Color(0xFF8DA8C0)),
+              )
+            : isEdge
+                ? Border(
+                    right: BorderSide(
+                      color: colors.outlineVariant.withOpacity(0.45),
+                    ),
+                  )
+                : null,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -583,11 +637,12 @@ class _SettingsHubPageState extends ConsumerState<SettingsHubPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Paramètres',
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.5,
-                      ),
+                  _settingsTitle,
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: isRetro ? 0 : -0.5,
+                    color: isRetro ? const Color(0xFF244966) : null,
+                  ),
                 ),
                 const SizedBox(height: 15),
                 _searchField(compact: true),
@@ -636,8 +691,18 @@ class _SettingsHubPageState extends ConsumerState<SettingsHubPage> {
           Padding(
             padding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
             child: Text(
-              'StrasseBrowser',
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              isChrome
+                  ? 'Google Chrome'
+                  : isEdge
+                      ? 'Microsoft Edge'
+                      : isSamsung
+                          ? 'Samsung Internet'
+                          : isSafari
+                              ? 'Safari'
+                              : isRetro
+                                  ? 'Internet Explorer'
+                                  : 'StrasseBrowser',
+              style: theme.textTheme.labelSmall?.copyWith(
                     color: colors.onSurfaceVariant,
                   ),
             ),
@@ -645,14 +710,26 @@ class _SettingsHubPageState extends ConsumerState<SettingsHubPage> {
         ],
       ),
     );
+    return isEdge
+        ? ClipRect(
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+              child: sidebar,
+            ),
+          )
+        : sidebar;
   }
 
   Widget _mobileCategoryPicker() {
     final categories = _filteredCategories;
     final updateAvailable =
         ref.watch(appUpdateProvider).valueOrNull?.updateAvailable == true;
+    final isRetro = _profileId == 'retro';
+    final isEdge = _profileId == 'fluent';
+    final isSamsung = _profileId == 'oneui';
+    final isChrome = _profileId == 'material';
     return SizedBox(
-      height: 72,
+      height: isSamsung ? 78 : 72,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
@@ -664,12 +741,31 @@ class _SettingsHubPageState extends ConsumerState<SettingsHubPage> {
           return ChoiceChip(
             selected: selected,
             showCheckmark: false,
-            avatar: StrasseGlyph(
-              icon: category.icon,
-              tint: category.tint,
-              size: 14,
-              tileSize: 27,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(
+                isRetro ? 3 : isEdge ? 7 : isSamsung ? 22 : isChrome ? 18 : 15,
+              ),
+              side: isRetro
+                  ? const BorderSide(color: Color(0xFF9AB4C8))
+                  : BorderSide(
+                      color: Theme.of(context).colorScheme.outlineVariant
+                          .withOpacity(0.45),
+                    ),
             ),
+            selectedColor: isRetro
+                ? const Color(0xFFC9DDED)
+                : Theme.of(context).colorScheme.primary.withOpacity(
+                    isSamsung ? 0.16 : 0.11,
+                  ),
+            avatar: isRetro
+                ? Icon(category.icon, size: 15, color: const Color(0xFF365C7B))
+                : Icon(
+                    category.icon,
+                    size: 17,
+                    color: selected
+                        ? Theme.of(context).colorScheme.primary
+                        : Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
             label: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -716,6 +812,7 @@ class _SettingsHubPageState extends ConsumerState<SettingsHubPage> {
       builder: (context, constraints) {
         final desktop = constraints.maxWidth >= 760;
         final colors = Theme.of(context).colorScheme;
+        _profileId = ref.watch(settingsProvider).str('uiTheme', 'strasse');
         final page = _pageContent();
 
         if (desktop) {
@@ -769,7 +866,17 @@ class _SettingsHubPageState extends ConsumerState<SettingsHubPage> {
         return Scaffold(
           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           appBar: AppBar(
-            title: Text(_currentCategory.title),
+            title: Text(
+              _profileId == 'retro'
+                  ? 'Internet Options'
+                  : _profileId == 'material' || _profileId == 'fluent'
+                      ? 'Settings'
+                      : _profileId == 'ios'
+                          ? 'Réglages Safari'
+                          : _profileId == 'oneui'
+                              ? 'Paramètres Internet'
+                              : _currentCategory.title,
+            ),
             leading: IconButton(
               tooltip: 'Retour au navigateur',
               icon: const Icon(Icons.arrow_back_rounded),
