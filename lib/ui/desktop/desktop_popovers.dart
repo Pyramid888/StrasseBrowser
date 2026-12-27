@@ -7,6 +7,7 @@ import '../../services/i18n.dart';
 import '../../services/strasse_account.dart';
 import '../mobile/toolbar_editor.dart';
 import '../shared/actions.dart';
+import '../shared/settings_view.dart';
 import '../shared/shortcuts.dart';
 import 'desktop_shell.dart';
 import '../../data/models.dart';
