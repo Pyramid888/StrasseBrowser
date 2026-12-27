@@ -708,7 +708,7 @@ class StrasseStoreAddon {
       );
     }
     if (!platforms.containsAll(packages.keys) ||
-        !packages.keys.containsAll(platforms)) {
+        !packages.keys.toSet().containsAll(platforms)) {
       throw const FormatException(
         'Les plateformes et les paquets StrasseStore ne correspondent pas.',
       );
