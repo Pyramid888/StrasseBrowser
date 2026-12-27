@@ -415,12 +415,15 @@ class _ReadyAppState extends ConsumerState<_ReadyApp> with WidgetsBindingObserve
     final amoled = s.b('amoled', false);
     final uiTheme = s.str('uiTheme', 'strasse');
     final safariLiquidGlass =
-        uiTheme == 'ios' && s.b('safariLiquidGlass', false);
+        uiTheme == 'ios' && !desktop && s.b('safariLiquidGlass', false);
+    final safariDesktopLiquidGlass =
+        uiTheme == 'ios' && desktop && s.b('safariMacLiquidGlass', false);
     ThemeData light = StrasseDesignSystem.themeData(
       profileId: uiTheme,
       brightness: Brightness.light,
       target: desktop ? DesignTarget.desktop : DesignTarget.mobile,
       safariLiquidGlass: safariLiquidGlass,
+      safariDesktopLiquidGlass: safariDesktopLiquidGlass,
     );
     ThemeData dark = StrasseDesignSystem.themeData(
       profileId: uiTheme,
@@ -428,6 +431,7 @@ class _ReadyAppState extends ConsumerState<_ReadyApp> with WidgetsBindingObserve
       target: desktop ? DesignTarget.desktop : DesignTarget.mobile,
       amoled: amoled,
       safariLiquidGlass: safariLiquidGlass,
+      safariDesktopLiquidGlass: safariDesktopLiquidGlass,
     );
     light = withAccent(light, Brightness.light, preset);
     dark = withAccent(dark, Brightness.dark, preset, amoled: amoled);
