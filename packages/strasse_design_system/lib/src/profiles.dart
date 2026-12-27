@@ -662,7 +662,7 @@ final _material = DesignProfile(
   mobile: _mobile(
     navigation: NavigationPlacement.bottom,
     collection: CollectionPresentation.cards,
-    menu: MenuPresentation.bottomSheet,
+    menu: MenuPresentation.popover,
     surface: SurfaceTreatment.solid,
     iconTreatment: IconTreatment.duotone,
     fontFamily: 'Roboto',
