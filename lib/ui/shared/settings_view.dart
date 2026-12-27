@@ -60,6 +60,11 @@ class SettingsView extends ConsumerWidget {
     final s = ref.watch(settingsProvider);
     final sn = ref.read(settingsProvider.notifier);
     final services = ref.read(servicesProvider);
+    final themeId = s.str('uiTheme', 'strasse');
+    Widget settingIcon(String id, IconData fallback, {Color? color}) => Icon(
+      BrowserProfileIcons.action(themeId, id, fallback: fallback),
+      color: color,
+    );
     Widget section(String t, String id) => Padding(
           key: ValueKey<String>('settings-section:$id'),
           padding: const EdgeInsets.fromLTRB(18, 19, 18, 9),
@@ -92,7 +97,7 @@ class SettingsView extends ConsumerWidget {
         onChanged: (v) => sn.update((x) => x.copyWith(adblock: v)),
       ),
       ListTile(
-        leading: const Icon(Icons.refresh_rounded),
+        leading: settingIcon('reload', Icons.refresh_rounded),
         title: const Text('Mettre à jour les listes de filtres'),
         onTap: () async {
           toast(ref, 'Téléchargement des listes…');
@@ -114,7 +119,7 @@ class SettingsView extends ConsumerWidget {
         onChanged: (v) => sn.update((x) => x.copyWith(httpsOnly: v)),
       ),
       SwitchListTile(
-        secondary: const Icon(Icons.shield_rounded),
+        secondary: settingIcon('shield', Icons.shield_rounded),
         title: const Text('Mode Isolement'),
         subtitle: const Text('Android désactive JIT, WebGL et WebRTC. iOS applique les protections de page disponibles. Sur Windows, les options moteur de démarrage prennent pleinement effet après redémarrage ; les protections de page sont immédiates.'),
         value: s.b('isolationMode', false),
@@ -131,7 +136,7 @@ class SettingsView extends ConsumerWidget {
         ),
       ),
       ListTile(
-        leading: const Icon(Icons.local_fire_department_rounded, color: Colors.deepOrange),
+        leading: settingIcon('secret', Icons.local_fire_department_rounded, color: themeId == 'retro' ? const Color(0xFFB36B19) : Colors.deepOrange),
         title: const Text('Broyeur'),
         subtitle: const Text('Efface tout en un clic'),
         onTap: () => runShredder(context, ref),
@@ -224,7 +229,7 @@ class SettingsView extends ConsumerWidget {
       if (isDesktopPlatform) ...[
         SwitchListTile(title: const Text('Onglets verticaux'), value: s.b('verticalTabs', false), onChanged: (v) => sn.put('verticalTabs', v)),
         ListTile(
-          leading: const Icon(Icons.keyboard_alt_outlined),
+          leading: settingIcon('find', Icons.keyboard_alt_outlined),
           title: const Text('Raccourcis clavier'),
           onTap: () => showPanel(context, tr('Raccourcis clavier'), const ShortcutsPanel(), width: 520, height: 640),
         ),
@@ -289,18 +294,18 @@ class SettingsView extends ConsumerWidget {
         value: s.b('autofillOffer', true),
         onChanged: (v) => sn.put('autofillOffer', v),
       ),
-      ListTile(leading: const Icon(Icons.key_outlined), title: const Text('Mots de passe'), onTap: () => Actions.run(context, ref, 'passwords')),
-      ListTile(leading: const Icon(Icons.contact_mail_outlined), title: const Text('Adresses et cartes'), onTap: () => Actions.run(context, ref, 'autofill')),
+      ListTile(leading: settingIcon('passwords', Icons.key_outlined), title: const Text('Mots de passe'), onTap: () => Actions.run(context, ref, 'passwords')),
+      ListTile(leading: settingIcon('profiles', Icons.contact_mail_outlined), title: const Text('Adresses et cartes'), onTap: () => Actions.run(context, ref, 'autofill')),
       section('Sites', 'advancedSites'),
-      ListTile(leading: const Icon(Icons.privacy_tip_outlined), title: const Text('Autorisations et cookies'), onTap: () => Actions.run(context, ref, 'permissions')),
-      ListTile(leading: const Icon(Icons.apps_rounded), title: const Text('Applications web installées'), onTap: () => Actions.run(context, ref, 'webApps')),
+      ListTile(leading: settingIcon('shield', Icons.privacy_tip_outlined), title: const Text('Autorisations et cookies'), onTap: () => Actions.run(context, ref, 'permissions')),
+      ListTile(leading: settingIcon('extensions', Icons.apps_rounded), title: const Text('Applications web installées'), onTap: () => Actions.run(context, ref, 'webApps')),
       ListTile(
-        leading: const Icon(Icons.hide_source_rounded),
+        leading: settingIcon('shield', Icons.hide_source_rounded),
         title: const Text('Éléments masqués'),
         onTap: () => showPanel(context, tr('Éléments masqués'), const HiddenElementsPanel(), width: 520, height: 560),
       ),
       ListTile(
-        leading: const Icon(Icons.layers_outlined),
+        leading: settingIcon('collections', Icons.layers_outlined),
         title: const Text('Ajouter un conteneur'),
         subtitle: const Text('Isole les cookies pour ouvrir plusieurs comptes d\'un même site'),
         onTap: () async {
@@ -310,9 +315,9 @@ class SettingsView extends ConsumerWidget {
         },
       ),
       section('Synchronisation et profils', 'sync'),
-      ListTile(leading: const Icon(Icons.sync_rounded), title: const Text('Synchronisation chiffrée'), onTap: () => Actions.run(context, ref, 'sync')),
-      ListTile(leading: const Icon(Icons.send_to_mobile_outlined), title: const Text('Envoyer à un appareil'), onTap: () => Actions.run(context, ref, 'drop')),
-      ListTile(leading: const Icon(Icons.account_circle_outlined), title: const Text('Profils'), onTap: () => Actions.run(context, ref, 'profiles')),
+      ListTile(leading: settingIcon('sync', Icons.sync_rounded), title: const Text('Synchronisation chiffrée'), onTap: () => Actions.run(context, ref, 'sync')),
+      ListTile(leading: settingIcon('share', Icons.send_to_mobile_outlined), title: const Text('Envoyer à un appareil'), onTap: () => Actions.run(context, ref, 'drop')),
+      ListTile(leading: settingIcon('profiles', Icons.account_circle_outlined), title: const Text('Profils'), onTap: () => Actions.run(context, ref, 'profiles')),
       section('Développeur', 'advancedDev'),
       SwitchListTile(
         title: const Text('Débogage distant (Android)'),
@@ -325,7 +330,7 @@ class SettingsView extends ConsumerWidget {
         future: PackageInfo.fromPlatform(),
         builder: (_, snap) => ListTile(
           title: const Text('StrasseBrowser'),
-          subtitle: Text('Version ${snap.data?.version ?? '1.0.0'} · moteur ${services.engine.name}'),
+          subtitle: Text('Version ${snap.data?.version ?? '1.2.0'} · moteur ${services.engine.name}'),
         ),
       ),
       const SizedBox(height: 24),
@@ -345,7 +350,6 @@ class SettingsView extends ConsumerWidget {
     );
     final heading = selectedChildren.first;
     final entries = selectedChildren.skip(1).where((child) => child is! SizedBox).toList();
-    final themeId = s.str('uiTheme', 'strasse');
     final radius = switch (themeId) {
       'fluent' => 10.0,
       'retro' => 8.0,

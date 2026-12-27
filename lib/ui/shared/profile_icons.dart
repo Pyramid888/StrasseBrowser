@@ -5,6 +5,7 @@ class BrowserProfileIcons {
 
   static const Map<String, Map<String, IconData>> _actions = {
     'strasse': {
+      'close': Icons.close_rounded,
       'back': Icons.chevron_left_rounded, 'forward': Icons.chevron_right_rounded, 'reload': Icons.refresh_rounded,
       'home': Icons.home_outlined, 'tabs': Icons.tab_outlined, 'menu': Icons.more_horiz_rounded, 'newTab': Icons.add_rounded,
       'secret': Icons.visibility_off_outlined, 'bookmarks': Icons.bookmark_border_rounded, 'history': Icons.history_rounded,
@@ -16,6 +17,7 @@ class BrowserProfileIcons {
       'about': Icons.info_outline_rounded,
     },
     'oneui': {
+      'close': Icons.close_rounded,
       'back': Icons.arrow_back_rounded, 'forward': Icons.arrow_forward_rounded, 'reload': Icons.sync_rounded,
       'home': Icons.home_rounded, 'tabs': Icons.tab_rounded, 'menu': Icons.more_vert_rounded, 'newTab': Icons.add_box_outlined,
       'secret': Icons.visibility_off_rounded, 'bookmarks': Icons.star_border_rounded, 'history': Icons.history_toggle_off_rounded,
@@ -27,6 +29,7 @@ class BrowserProfileIcons {
       'about': Icons.info_rounded,
     },
     'ios': {
+      'close': Icons.close,
       'back': Icons.arrow_back_ios_new_rounded, 'forward': Icons.arrow_forward_ios_rounded, 'reload': Icons.refresh_rounded,
       'home': Icons.home_outlined, 'tabs': Icons.tab_outlined, 'menu': Icons.more_horiz, 'newTab': Icons.add,
       'secret': Icons.visibility_off_outlined, 'bookmarks': Icons.bookmarks_outlined, 'history': Icons.history,
@@ -38,6 +41,7 @@ class BrowserProfileIcons {
       'about': Icons.info_outline,
     },
     'material': {
+      'close': Icons.close_rounded,
       'back': Icons.arrow_back_rounded, 'forward': Icons.arrow_forward_rounded, 'reload': Icons.refresh,
       'home': Icons.home_filled, 'tabs': Icons.tab_unselected, 'menu': Icons.more_vert, 'newTab': Icons.add_circle_outline_rounded,
       'secret': Icons.visibility_off_rounded, 'bookmarks': Icons.bookmarks_rounded, 'history': Icons.history_rounded,
@@ -49,6 +53,7 @@ class BrowserProfileIcons {
       'about': Icons.help_outline_rounded,
     },
     'fluent': {
+      'close': Icons.dismiss,
       'back': Icons.arrow_back, 'forward': Icons.arrow_forward, 'reload': Icons.refresh, 'home': Icons.home_outlined,
       'tabs': Icons.tab_outlined, 'menu': Icons.more_horiz, 'newTab': Icons.add_box_outlined, 'secret': Icons.visibility_off_outlined,
       'bookmarks': Icons.star_border, 'history': Icons.history, 'downloads': Icons.download_outlined, 'settings': Icons.settings,
@@ -59,6 +64,7 @@ class BrowserProfileIcons {
       'sync': Icons.sync, 'about': Icons.info_outline,
     },
     'retro': {
+      'close': Icons.close,
       'back': Icons.arrow_back, 'forward': Icons.arrow_forward, 'reload': Icons.refresh, 'home': Icons.home_outlined,
       'tabs': Icons.web_asset_outlined, 'menu': Icons.menu, 'newTab': Icons.add_box_outlined, 'secret': Icons.visibility_off_outlined,
       'bookmarks': Icons.star_border, 'history': Icons.history, 'downloads': Icons.file_download_outlined, 'settings': Icons.settings_outlined,

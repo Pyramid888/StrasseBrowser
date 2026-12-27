@@ -2,18 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'profile.dart';
 
-const _defaultGeometry = DesignGeometry(
-  radiusNone: 0,
-  radiusSmall: 8,
-  radiusMedium: 12,
-  radiusLarge: 18,
-  radiusExtraLarge: 26,
-  radiusPill: 999,
-  borderHairline: 0.6,
-  borderStandard: 1,
-  focusRingWidth: 2,
-);
-
 const _defaultSpacing = DesignSpacing(
   unit: 4,
   xxs: 2,
