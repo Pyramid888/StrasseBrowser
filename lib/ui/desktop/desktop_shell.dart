@@ -25,6 +25,7 @@ import '../shared/settings_view.dart';
 import '../shared/shortcuts.dart';
 import '../shared/feature_panels.dart';
 import 'desktop_popovers.dart';
+import 'safari_settings.dart';
 
 final overlayOpenProvider = StateProvider<bool>((ref) => false);
 
@@ -265,7 +266,24 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
               );
           break;
         case 'settings':
-          unawaited(_runAction('settings'));
+          unawaited(
+            showPanel(
+              context,
+              tr('Réglages de Safari'),
+              SafariPreferencesWindow(onAction: safariMenuAction),
+              width: 900,
+              height: 680,
+            ),
+          );
+          break;
+        case 'hidden':
+          showPanel(
+            context,
+            tr('Éléments masqués'),
+            const HiddenElementsPanel(),
+            width: 520,
+            height: 560,
+          );
           break;
         case 'about':
           unawaited(nb.loadUrl('strasse://about'));
@@ -275,6 +293,9 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
           break;
         case 'minimize':
           unawaited(windowManager.minimize());
+          break;
+        default:
+          unawaited(_runAction(action));
           break;
       }
     }
