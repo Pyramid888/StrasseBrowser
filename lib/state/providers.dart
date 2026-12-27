@@ -49,6 +49,7 @@ class SettingsNotifier extends StateNotifier<BrowserSettings> {
   static Map<String, dynamic> sharedValues(BrowserSettings value) => {
         'uiTheme': value.str('uiTheme', 'strasse'),
         'safariLiquidGlass': value.b('safariLiquidGlass', false),
+        'safariMacLiquidGlass': value.b('safariMacLiquidGlass', false),
         'themeMode': value.themeMode,
         'themePreset': value.str('themePreset', 'default'),
         'amoled': value.b('amoled', false),
