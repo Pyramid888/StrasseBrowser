@@ -5,6 +5,7 @@ import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:strasse_design_system/strasse_design_system.dart';
 import 'package:window_manager/window_manager.dart';
 import 'core/theme.dart';
 import 'core/internal_routes.dart';
