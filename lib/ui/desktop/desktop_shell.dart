@@ -1588,7 +1588,11 @@ class _AwesomeBarState extends ConsumerState<_AwesomeBar> {
     await ref.read(engineProvider).setViewVisible(false);
     final box = context.findRenderObject() as RenderBox;
     _entry = OverlayEntry(builder: (ctx) {
-      final cs = Theme.of(ctx).colorScheme;
+      final overlayTheme = Theme.of(ctx);
+      final cs = overlayTheme.colorScheme;
+      final overlayDesign = overlayTheme.extension<StrasseDesignTheme>();
+      final viewport = overlayDesign?.viewport;
+      final palette = overlayDesign?.palette;
       return Positioned(
         width: box.size.width,
         child: CompositedTransformFollower(
