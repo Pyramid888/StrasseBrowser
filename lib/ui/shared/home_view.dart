@@ -295,8 +295,485 @@ class HomeView extends ConsumerWidget {
     final secret = tab?.isSecret ?? false;
     if (secret) return const _SecretHome();
     final profile = Theme.of(context).extension<StrasseDesignTheme>()?.profile.id;
-    if (desktop && profile == 'ios') return const _SafariDesktopHome();
+    if (profile == 'ios' && desktop) return const _SafariDesktopHome();
+    if (profile == 'oneui' ||
+        profile == 'material' ||
+        profile == 'fluent' ||
+        profile == 'retro') {
+      return _BrowserProfileStartPage(
+        profileId: profile!,
+        desktop: desktop,
+        onSearch: onSearch,
+      );
+    }
     return desktop ? _DesktopHome() : _MobileHome(onSearch: onSearch);
+  }
+}
+
+class _BrowserProfileStartPage extends ConsumerStatefulWidget {
+  final String profileId;
+  final bool desktop;
+  final VoidCallback? onSearch;
+
+  const _BrowserProfileStartPage({
+    required this.profileId,
+    required this.desktop,
+    this.onSearch,
+  });
+
+  @override
+  ConsumerState<_BrowserProfileStartPage> createState() =>
+      _BrowserProfileStartPageState();
+}
+
+class _BrowserProfileStartPageState
+    extends ConsumerState<_BrowserProfileStartPage> {
+  final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocus = FocusNode();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _searchFocus.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submitSearch(String value) async {
+    if (value.trim().isEmpty) return;
+    await ref.read(browserProvider.notifier).navigate(value.trim());
+  }
+
+  bool get _isChrome => widget.profileId == 'material';
+  bool get _isEdge => widget.profileId == 'fluent';
+  bool get _isSamsung => widget.profileId == 'oneui';
+  bool get _isRetro => widget.profileId == 'retro';
+
+  String get _brandTitle => _isChrome
+      ? 'Google'
+      : _isEdge
+          ? 'Microsoft Edge'
+          : _isSamsung
+              ? 'Samsung Internet'
+              : 'Internet Explorer';
+
+  String get _sectionTitle => _isChrome
+      ? 'Shortcuts'
+      : _isEdge
+          ? 'Favorites'
+          : _isSamsung
+              ? 'Quick access'
+              : widget.desktop
+                  ? 'Most visited sites'
+                  : 'Favoris';
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final design = theme.extension<StrasseDesignTheme>();
+    final palette = design?.palette;
+    final colors = theme.colorScheme;
+    final bookmarks = ref.watch(bookmarksProvider(null));
+    final news = _isEdge ? ref.watch(newsProvider) : null;
+    final nb = ref.read(browserProvider.notifier);
+    final wide = widget.desktop;
+    final contentWidth = _isChrome
+        ? (wide ? 650.0 : 520.0)
+        : _isRetro
+            ? (wide ? 960.0 : 540.0)
+            : (wide ? 1040.0 : 620.0);
+
+    Widget searchBox() {
+      final radius = _isRetro ? 3.0 : _isEdge ? 8.0 : 999.0;
+      final fill = _isRetro
+          ? (palette?.surface ?? colors.surface)
+          : _isEdge
+              ? (palette?.surface ?? colors.surface)
+              : (palette?.surfaceSunken ?? colors.surfaceContainerHighest);
+      return Material(
+        color: fill,
+        borderRadius: BorderRadius.circular(radius),
+        child: InkWell(
+          onTap: wide
+              ? () => _searchFocus.requestFocus()
+              : widget.onSearch,
+          borderRadius: BorderRadius.circular(radius),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 50),
+            padding: const EdgeInsets.symmetric(horizontal: 17),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(radius),
+              border: Border.all(
+                color: _isRetro
+                    ? (palette?.border ?? colors.outlineVariant)
+                    : (palette?.border ?? colors.outlineVariant)
+                        .withOpacity(0.55),
+              ),
+              gradient: _isRetro
+                  ? LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.white.withOpacity(0.82),
+                        palette?.surface ?? colors.surface,
+                        (palette?.surfaceSunken ?? colors.surfaceContainerHighest)
+                            .withOpacity(0.85),
+                      ],
+                    )
+                  : null,
+              boxShadow: _isRetro
+                  ? [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.16),
+                        blurRadius: 3,
+                        offset: const Offset(0, 2),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: wide
+                ? TextField(
+                    controller: _searchController,
+                    focusNode: _searchFocus,
+                    onSubmitted: _submitSearch,
+                    textInputAction: TextInputAction.search,
+                    decoration: InputDecoration(
+                      border: InputBorder.none,
+                      hintText: _isChrome
+                          ? 'Search Google or type a URL'
+                          : _isEdge
+                              ? 'Search or enter web address'
+                              : _isSamsung
+                                  ? 'Search or enter URL'
+                                  : 'Search the web',
+                      prefixIcon: Icon(
+                        Icons.search_rounded,
+                        color: _isChrome
+                            ? const Color(0xFF4285F4)
+                            : colors.onSurfaceVariant,
+                      ),
+                    ),
+                  )
+                : Row(
+                    children: [
+                      Icon(
+                        Icons.search_rounded,
+                        color: _isChrome
+                            ? const Color(0xFF4285F4)
+                            : colors.onSurfaceVariant,
+                        size: 21,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          _isChrome
+                              ? 'Search or type web address'
+                              : _isEdge
+                                  ? 'Search or ask anything'
+                                  : _isSamsung
+                                      ? 'Search or enter URL'
+                                      : 'Search the web',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                      if (_isChrome)
+                        Icon(Icons.mic_none_rounded,
+                            color: colors.onSurfaceVariant, size: 20),
+                    ],
+                  ),
+          ),
+        ),
+      );
+    }
+
+    Widget brand() {
+      if (_isChrome) {
+        return RichText(
+          text: const TextSpan(
+            style: TextStyle(
+              fontSize: 43,
+              fontWeight: FontWeight.w500,
+              letterSpacing: -1.7,
+            ),
+            children: [
+              TextSpan(text: 'G', style: TextStyle(color: Color(0xFF4285F4))),
+              TextSpan(text: 'o', style: TextStyle(color: Color(0xFFEA4335))),
+              TextSpan(text: 'o', style: TextStyle(color: Color(0xFFFBBC05))),
+              TextSpan(text: 'g', style: TextStyle(color: Color(0xFF4285F4))),
+              TextSpan(text: 'l', style: TextStyle(color: Color(0xFF34A853))),
+              TextSpan(text: 'e', style: TextStyle(color: Color(0xFFEA4335))),
+            ],
+          ),
+        );
+      }
+      return Text(
+        _brandTitle,
+        textAlign: TextAlign.center,
+        style: theme.textTheme.headlineSmall?.copyWith(
+          color: _isRetro ? const Color(0xFF174C79) : palette?.text,
+          fontWeight: FontWeight.w600,
+          letterSpacing: _isRetro ? -0.5 : -0.25,
+        ),
+      );
+    }
+
+    Widget favoritesSection() => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    _sectionTitle,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: _isRetro ? const Color(0xFF294B69) : palette?.text,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => Actions.run(context, ref, 'bookmarks'),
+                  child: Text(_isChrome ? 'Customize' : _isEdge ? 'Manage' : 'Edit'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            bookmarks.when(
+              loading: () => const SizedBox(height: 90),
+              error: (_, __) => const SizedBox.shrink(),
+              data: (items) {
+                final saved = items.where((item) => !item.isFolder).take(16).toList();
+                if (saved.isEmpty) {
+                  return Text(
+                    _isChrome
+                        ? 'Your shortcuts will appear here.'
+                        : _isEdge
+                            ? 'Your favorites will appear here.'
+                            : _isSamsung
+                                ? 'Add bookmarks to see them in Quick access.'
+                                : 'Aucun favori enregistré.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  );
+                }
+                final tileWidth = wide
+                    ? (_isChrome ? 92.0 : 110.0)
+                    : (_isRetro ? 94.0 : 78.0);
+                return Wrap(
+                  spacing: _isRetro ? 14 : 16,
+                  runSpacing: 18,
+                  children: [
+                    for (final item in saved)
+                      SizedBox(
+                        width: tileWidth,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(_isRetro ? 3 : 12),
+                          onTap: () => nb.navigate(item.url),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 3,
+                              vertical: 4,
+                            ),
+                            child: Column(
+                              children: [
+                                Container(
+                                  width: _isChrome ? 52 : 58,
+                                  height: _isChrome ? 52 : 58,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: _isRetro
+                                        ? const Color(0xFFEAF2FA)
+                                        : palette?.surface ??
+                                            colors.surfaceContainerLow,
+                                    borderRadius: BorderRadius.circular(
+                                      _isRetro ? 2 : _isChrome ? 18 : 13,
+                                    ),
+                                    border: Border.all(
+                                      color: _isRetro
+                                          ? const Color(0xFF9AB4C8)
+                                          : (palette?.border ??
+                                                  colors.outlineVariant)
+                                              .withOpacity(0.55),
+                                    ),
+                                    boxShadow: _isRetro
+                                        ? [
+                                            BoxShadow(
+                                              color: Colors.black
+                                                  .withOpacity(0.15),
+                                              blurRadius: 2,
+                                              offset: const Offset(0, 2),
+                                            ),
+                                          ]
+                                        : null,
+                                  ),
+                                  child: FaviconView(
+                                    url: item.url,
+                                    size: _isChrome ? 27 : 30,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  item.title,
+                                  maxLines: 2,
+                                  textAlign: TextAlign.center,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    fontSize: 11,
+                                    color: _isRetro
+                                        ? const Color(0xFF23425D)
+                                        : palette?.text,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ],
+        );
+
+    final background = _isRetro
+        ? const Color(0xFFDCE8F3)
+        : _isEdge
+            ? (palette?.canvas ?? colors.surface)
+            : (palette?.canvas ?? colors.surface);
+    final topPadding = wide ? (_isChrome ? 115.0 : 38.0) : 26.0;
+
+    return ColoredBox(
+      color: background,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isNarrow = constraints.maxWidth < 520;
+          return Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: contentWidth),
+              child: ListView(
+                padding: EdgeInsets.fromLTRB(
+                  isNarrow ? 22 : 34,
+                  topPadding,
+                  isNarrow ? 22 : 34,
+                  36,
+                ),
+                children: [
+                  if (_isChrome && wide)
+                    Center(child: brand())
+                  else if (_isSamsung && !wide)
+                    Row(
+                      children: [
+                        Expanded(child: brand()),
+                        IconButton(
+                          tooltip: 'Settings',
+                          onPressed: () => Actions.run(context, ref, 'settings'),
+                          icon: const Icon(Icons.settings_outlined),
+                        ),
+                      ],
+                    )
+                  else if (_isRetro)
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(13, 9, 13, 9),
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Color(0xFFF9FCFF),
+                            Color(0xFFDCE9F5),
+                            Color(0xFFB9CDDF),
+                          ],
+                        ),
+                        border: Border(
+                          top: BorderSide(color: Colors.white, width: 1),
+                          bottom: BorderSide(color: Color(0xFF7998B5)),
+                        ),
+                      ),
+                      child: brand(),
+                    )
+                  else
+                    Align(
+                      alignment: _isEdge
+                          ? Alignment.centerLeft
+                          : Alignment.center,
+                      child: brand(),
+                    ),
+                  SizedBox(
+                    height: wide
+                        ? (_isChrome ? 22 : 26)
+                        : (_isSamsung ? 14 : 20),
+                  ),
+                  if (_isChrome && !wide)
+                    Center(child: brand()),
+                  if (_isChrome && !wide) const SizedBox(height: 16),
+                  searchBox(),
+                  SizedBox(height: wide ? 44 : 30),
+                  if (_isSamsung && !wide)
+                    Container(
+                      decoration: BoxDecoration(
+                        color: palette?.surface ?? colors.surface,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: (palette?.border ?? colors.outlineVariant)
+                              .withOpacity(0.55),
+                        ),
+                      ),
+                      padding: const EdgeInsets.all(14),
+                      child: favoritesSection(),
+                    )
+                  else
+                    favoritesSection(),
+                  if (_isEdge) ...[
+                    const SizedBox(height: 28),
+                    Text(
+                      'News',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    news!.when(
+                      loading: () => const SizedBox(height: 90),
+                      error: (_, __) => const SizedBox.shrink(),
+                      data: (items) => Column(
+                        children: [
+                          for (final item in items.take(5))
+                            ListTile(
+                              dense: true,
+                              contentPadding: EdgeInsets.zero,
+                              title: Text(
+                                item.title,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              trailing: const Icon(Icons.open_in_new_rounded,
+                                  size: 16),
+                              onTap: () => nb.navigate(item.link),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  if (_isRetro) ...[
+                    const SizedBox(height: 24),
+                    Text(
+                      'Internet Explorer 8 compatibility profile',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: const Color(0xFF526D84),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
   }
 }
 
