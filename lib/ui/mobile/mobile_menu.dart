@@ -89,10 +89,26 @@ class _MenuPanel extends ConsumerWidget {
         'find', 'downloads', 'settings',
       ],
     };
-    final isDefaultMenu = settings.menuItems.length == kDefaultMenuMobile.length &&
-        settings.menuItems.asMap().entries.every(
-          (entry) => entry.value == kDefaultMenuMobile[entry.key],
+    const legacyDefaultMenu = <String>[
+      'newTab', 'secret', 'bookmarks', 'history', 'downloads',
+      'extensions', 'find', 'desktop', 'dark', 'textSize', 'share',
+      'reader', 'translate', 'tts', 'hide', 'pdf', 'print', 'split',
+      'pin', 'mute', 'pip', 'videoSpeed', 'devtools', 'collections',
+      'addCollection', 'passwords', 'savePassword', 'fill', 'autofill',
+      'notes', 'drop', 'sync', 'profiles', 'permissions', 'installApp',
+      'webApps', 'newContainer', 'reopen', 'visualSearch', 'shield',
+      'shredder',
+    ];
+    bool matchesDefault(List<String> value, List<String> expected) =>
+        value.length == expected.length &&
+        value.asMap().entries.every(
+          (entry) => entry.value == expected[entry.key],
         );
+    final isDefaultMenu = matchesDefault(
+          settings.menuItems,
+          kDefaultMenuMobile,
+        ) ||
+        matchesDefault(settings.menuItems, legacyDefaultMenu);
     final selectedMenu = isDefaultMenu
         ? (profileMenus[profileId] ?? kDefaultMenuMobile)
         : settings.menuItems;
