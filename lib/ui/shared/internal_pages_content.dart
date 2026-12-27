@@ -16,6 +16,7 @@ import '../../core/internal_routes.dart';
 import '../../data/models.dart';
 import '../../services/strasse_account.dart';
 import '../../state/providers.dart';
+import '../../state/browser_notifier.dart';
 import '../../state/services.dart';
 import 'common.dart';
 import 'feature_panels.dart';
