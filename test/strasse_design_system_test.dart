@@ -25,7 +25,9 @@ void main() {
       final fluent = StrasseDesignSystem.profile('fluent');
       final retro = StrasseDesignSystem.profile('retro');
 
-      expect(safari.mobile.surfaceTreatment, SurfaceTreatment.liquid);
+      expect(safari.mobile.surfaceTreatment, SurfaceTreatment.solid);
+      expect(safari.mobile.blurSigma, 0);
+      expect(safari.mobile.usesFloatingControls, isFalse);
       expect(safari.mobile.iconTreatment, IconTreatment.outline);
       expect(safari.desktop.navigationPlacement, NavigationPlacement.integrated);
       expect(fluent.desktop.navigationPlacement, NavigationPlacement.side);
@@ -67,6 +69,29 @@ void main() {
         theme.bottomSheetTheme.showDragHandle,
         isTrue,
       );
+    });
+
+    test('keeps Safari classic by default and enables Liquid Glass only on request', () {
+      final classic = StrasseDesignSystem.themeData(
+        profileId: 'ios',
+        brightness: Brightness.light,
+        target: DesignTarget.mobile,
+      ).extension<StrasseDesignTheme>()!;
+      final glass = StrasseDesignSystem.themeData(
+        profileId: 'ios',
+        brightness: Brightness.light,
+        target: DesignTarget.mobile,
+        safariLiquidGlass: true,
+      ).extension<StrasseDesignTheme>()!;
+
+      expect(classic.viewport.surfaceTreatment, SurfaceTreatment.solid);
+      expect(classic.viewport.blurSigma, 0);
+      expect(classic.viewport.usesFloatingControls, isFalse);
+      expect(glass.viewport.surfaceTreatment, SurfaceTreatment.liquid);
+      expect(glass.viewport.blurSigma, 24);
+      expect(glass.viewport.overlayOpacity, 0.82);
+      expect(glass.viewport.usesFloatingControls, isTrue);
+      expect(glass.profile.id, 'ios');
     });
 
     test('falls back to Strasse for an unknown profile ID', () {
