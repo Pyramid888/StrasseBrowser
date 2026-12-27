@@ -288,15 +288,104 @@ class _TabCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final design = theme.extension<StrasseDesignTheme>();
+    final profileId = design?.profile.id ?? 'strasse';
+    final isChrome = profileId == 'material';
+    final isSamsung = profileId == 'oneui';
+    final isEdge = profileId == 'fluent';
+    final isSafari = profileId == 'ios';
+    final isRetro = profileId == 'retro';
+    final radius = isRetro
+        ? 3.0
+        : isChrome
+            ? 26.0
+            : isSamsung
+                ? 23.0
+                : isSafari
+                    ? 14.0
+                    : isEdge
+                        ? 12.0
+                        : (design?.viewport.collectionRadius ?? 18);
+    final borderColor = selected
+        ? (isRetro
+            ? const Color(0xFF46779E)
+            : isEdge
+                ? const Color(0xFF0078D4)
+                : cs.primary)
+        : isRetro
+            ? const Color(0xFF9CB3C7)
+            : (design?.palette.border ?? cs.outlineVariant).withOpacity(
+                isSafari ? 0.6 : 0.85,
+              );
+    final cardColor = isRetro
+        ? const Color(0xFFE7F0F8)
+        : isEdge
+            ? (design?.palette.surface ?? cs.surface).withOpacity(0.94)
+            : isSamsung
+                ? (design?.palette.surface ?? cs.surface)
+                : isChrome
+                    ? (design?.palette.surfaceRaised ?? cs.surfaceContainerHigh)
+                    : isSafari
+                        ? (design?.palette.surface ?? cs.surface)
+                        : cs.surfaceContainerHighest;
     return GestureDetector(
       onTap: onTap,
       onLongPress: onLong,
       child: Container(
         decoration: BoxDecoration(
-          color: cs.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: selected ? cs.primary : Colors.transparent, width: 2.5),
+          color: cardColor,
+          gradient: isRetro
+              ? const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color(0xFFF9FCFF),
+                    Color(0xFFE7F0F8),
+                    Color(0xFFC9D9E8),
+                  ],
+                )
+              : null,
+          borderRadius: BorderRadius.circular(radius),
+          border: Border.all(
+            color: borderColor,
+            width: isRetro ? 1.2 : selected ? 2 : 0.8,
+          ),
+          boxShadow: isRetro
+              ? const [
+                  BoxShadow(
+                    color: Color(0x55FFFFFF),
+                    blurRadius: 0,
+                    offset: Offset(0, 1),
+                  ),
+                  BoxShadow(
+                    color: Color(0x33000000),
+                    blurRadius: 3,
+                    offset: Offset(0, 2),
+                  ),
+                ]
+              : isSamsung || isChrome
+                  ? [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(
+                          theme.brightness == Brightness.dark ? 0.22 : 0.065,
+                        ),
+                        blurRadius: isSamsung ? 14 : 18,
+                        offset: const Offset(0, 4),
+                      ),
+                    ]
+                  : isEdge
+                      ? [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(
+                              theme.brightness == Brightness.dark ? 0.18 : 0.045,
+                            ),
+                            blurRadius: 10,
+                            offset: const Offset(0, 2),
+                          ),
+                        ]
+                      : null,
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(children: [
@@ -305,21 +394,107 @@ class _TabCard extends StatelessWidget {
               if (tab.thumbnail != null && !tab.showHome)
                 Opacity(opacity: tab.sleeping ? 0.5 : 1, child: Image.memory(tab.thumbnail!, fit: BoxFit.cover, alignment: Alignment.topCenter, gaplessPlayback: true))
               else
-                Container(color: cs.surface, child: Icon(tab.showHome ? Icons.grid_view_rounded : Icons.language_rounded, size: 40, color: cs.primary.withOpacity(0.6))),
+                Container(
+                  decoration: BoxDecoration(
+                    gradient: isRetro
+                        ? const LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Color(0xFFF4F9FE),
+                              Color(0xFFC9DBEB),
+                            ],
+                          )
+                        : isChrome
+                            ? LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [
+                                  cs.surfaceContainerHighest,
+                                  cs.surface,
+                                ],
+                              )
+                            : null,
+                    color: isRetro || isChrome ? null : cs.surface,
+                  ),
+                  child: Center(
+                    child: Icon(
+                      tab.showHome
+                          ? (isRetro
+                              ? Icons.explore_outlined
+                              : isSafari
+                                  ? Icons.compass_calibration_rounded
+                                  : isSamsung
+                                      ? Icons.language_rounded
+                                      : isChrome
+                                          ? Icons.search_rounded
+                                          : isEdge
+                                              ? Icons.public_rounded
+                                              : Icons.grid_view_rounded)
+                          : Icons.language_rounded,
+                      size: 40,
+                      color: isRetro
+                          ? const Color(0xFF4A6F8F)
+                          : isChrome
+                              ? const Color(0xFF4285F4)
+                              : cs.primary.withOpacity(0.6),
+                    ),
+                  ),
+                ),
               if (tab.sleeping) const Center(child: Icon(Icons.bedtime_rounded, size: 34, color: Colors.white70)),
               Positioned(
                 top: 6,
                 right: 6,
-                child: GestureDetector(onTap: onClose, child: const CircleAvatar(radius: 12, backgroundColor: Color(0xAA000000), child: Icon(Icons.close_rounded, size: 15, color: Colors.white))),
+                child: GestureDetector(
+                  onTap: onClose,
+                  child: CircleAvatar(
+                    radius: isRetro ? 10 : 12,
+                    backgroundColor: isRetro
+                        ? const Color(0xFFDCE8F3)
+                        : const Color(0xAA000000),
+                    child: Icon(
+                      Icons.close_rounded,
+                      size: isRetro ? 13 : 15,
+                      color: isRetro
+                          ? const Color(0xFF264D6D)
+                          : Colors.white,
+                    ),
+                  ),
+                ),
               ),
             ]),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(9, 8, 9, 4),
             child: Row(children: [
-              tab.showHome ? const Icon(Icons.eco_rounded, size: 18) : FaviconView(url: tab.url, size: 18),
+              tab.showHome
+                  ? Icon(
+                      isRetro
+                          ? Icons.explore_outlined
+                          : isSafari
+                              ? Icons.compass_calibration_rounded
+                              : isChrome
+                                  ? Icons.search_rounded
+                                  : isEdge
+                                      ? Icons.public_rounded
+                                      : Icons.home_outlined,
+                      size: 18,
+                      color: isRetro ? const Color(0xFF42637E) : null,
+                    )
+                  : FaviconView(url: tab.url, size: 18),
               const SizedBox(width: 7),
-              Expanded(child: Text(tab.displayTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600))),
+              Expanded(
+                child: Text(
+                  tab.displayTitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: isRetro ? 11.5 : 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: isRetro ? const Color(0xFF23425D) : null,
+                  ),
+                ),
+              ),
             ]),
           ),
           Padding(padding: const EdgeInsets.only(left: 9, bottom: 6), child: Align(alignment: Alignment.centerLeft, child: TabBadges(tab: tab))),
