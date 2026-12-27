@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../state/providers.dart';
+import '../../state/browser_notifier.dart';
 import '../../core/internal_routes.dart';
 import 'home_view.dart';
 import 'internal_pages_content.dart';
