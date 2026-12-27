@@ -267,8 +267,7 @@ class StrasseDesignSystem {
         elevation: viewport.panelElevation,
         modalElevation: viewport.panelElevation + 2,
         surfaceTintColor: Colors.transparent,
-        showDragHandle: target != DesignTarget.desktop &&
-            viewport.menuPresentation == MenuPresentation.bottomSheet,
+        showDragHandle: target != DesignTarget.desktop,
         dragHandleColor: palette.textMuted.withOpacity(0.7),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(
