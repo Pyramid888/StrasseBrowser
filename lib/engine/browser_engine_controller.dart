@@ -96,7 +96,19 @@ class ContextMenuRequested extends EngineEvent {
   final String tabId;
   final String? linkUrl;
   final String? imageUrl;
-  const ContextMenuRequested(this.tabId, this.linkUrl, this.imageUrl);
+  final double? screenX;
+  final double? screenY;
+  final String? selectedText;
+  final String? pageUrl;
+  const ContextMenuRequested(
+    this.tabId,
+    this.linkUrl,
+    this.imageUrl, {
+    this.screenX,
+    this.screenY,
+    this.selectedText,
+    this.pageUrl,
+  });
 }
 
 class TabAdopted extends EngineEvent {

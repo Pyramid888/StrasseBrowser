@@ -628,6 +628,10 @@ class _MobileShellState extends ConsumerState<MobileShell> {
   Widget _bottomToolbar(bool secret, ThemeData theme) {
     final settings = ref.watch(settingsProvider);
     final state = ref.watch(browserProvider);
+    final design = theme.extension<StrasseDesignTheme>();
+    final profileId = design?.profile.id ?? 'strasse';
+    final isSafari = profileId == 'ios';
+    final isRetro = profileId == 'retro';
     const defaultToolbarButtons = [
       'back',
       'forward',
@@ -637,13 +641,12 @@ class _MobileShellState extends ConsumerState<MobileShell> {
       'menu',
     ];
     final isDefaultToolbar =
-        listEquals(settings.toolbarButtons, defaultToolbarButtons);
+        settings.toolbarButtons.join('|') == defaultToolbarButtons.join('|');
     final profileButtons = (isSafari || isRetro) && isDefaultToolbar
         ? const ['back', 'forward', 'share', 'bookmarks', 'tabs']
         : settings.toolbarButtons;
     final ids = profileButtons.where(kActions.containsKey).toList();
     final cs = theme.colorScheme;
-    final design = theme.extension<StrasseDesignTheme>();
     final viewport = design?.viewport;
     final palette = design?.palette;
     final geometry = design?.profile.geometry;
@@ -652,12 +655,9 @@ class _MobileShellState extends ConsumerState<MobileShell> {
     final updateAvailable = ref.watch(appUpdateProvider).valueOrNull?.updateAvailable == true;
 
     final dark = theme.brightness == Brightness.dark;
-    final profileId = design?.profile.id ?? 'strasse';
     final isSamsung = profileId == 'oneui';
     final isChrome = profileId == 'material';
     final isEdge = profileId == 'fluent';
-    final isSafari = profileId == 'ios';
-    final isRetro = profileId == 'retro';
     final safariGlass = isSafari &&
         viewport?.surfaceTreatment == SurfaceTreatment.liquid;
     final toolbarHeight = viewport?.toolbarHeight ?? 60;

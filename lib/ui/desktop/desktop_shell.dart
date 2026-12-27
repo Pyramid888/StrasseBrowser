@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:strasse_design_system/strasse_design_system.dart';
 import 'package:window_manager/window_manager.dart';
 import '../../core/theme.dart';
+import '../../engine/browser_engine_controller.dart';
 import '../../core/internal_routes.dart';
 import '../../core/utils.dart';
 import '../../data/models.dart';
@@ -81,6 +82,173 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
   void dispose() {
     _toastTimer?.cancel();
     super.dispose();
+  }
+
+  Future<void> _showDesktopContextMenu(ContextMenuRequested event) async {
+    final state = ref.read(browserProvider);
+    final tab = state.tabById(event.tabId);
+    if (tab == null || !mounted) return;
+    final nb = ref.read(browserProvider.notifier);
+    final secret = tab.isSecret;
+    final entries = <({String label, IconData icon, Future<void> Function() action})>[];
+
+    if (event.linkUrl != null && event.linkUrl!.isNotEmpty) {
+      final link = event.linkUrl!;
+      entries.add((
+        label: 'Ouvrir le lien dans un nouvel onglet',
+        icon: Icons.open_in_new_rounded,
+        action: () async {
+          nb.openTab(url: link, secret: secret);
+        },
+      ));
+      if (!secret) {
+        entries.add((
+          label: 'Ouvrir le lien en Mode Secret',
+          icon: Icons.visibility_off_outlined,
+          action: () async {
+            if (await ensureVaultAccess(context, ref)) nb.openTab(url: link, secret: true);
+          },
+        ));
+      }
+      entries.add((
+        label: 'Copier l’adresse du lien',
+        icon: Icons.copy_rounded,
+        action: () async {
+          await Clipboard.setData(ClipboardData(text: link));
+          toast(ref, 'Lien copié');
+        },
+      ));
+    }
+
+    if (event.imageUrl != null && event.imageUrl!.isNotEmpty) {
+      final imageUrl = event.imageUrl!;
+      entries.add((
+        label: 'Enregistrer l’image',
+        icon: Icons.download_rounded,
+        action: () async {
+          await ref.read(downloadsProvider.notifier).enqueue(imageUrl);
+          toast(ref, 'Téléchargement démarré');
+        },
+      ));
+      entries.add((
+        label: 'Rechercher cette image',
+        icon: Icons.image_search_rounded,
+        action: () async {
+          final engine = ref.read(settingsProvider).str('visualEngine', 'tineye');
+          nb.openTab(url: visualSearchUrl(engine, imageUrl), secret: secret);
+        },
+      ));
+      entries.add((
+        label: 'Ajouter l’image à une collection',
+        icon: Icons.collections_bookmark_outlined,
+        action: () async {
+          await addToCollectionFlow(context, ref, 'image', '', imageUrl);
+        },
+      ));
+      entries.add((
+        label: 'Copier l’adresse de l’image',
+        icon: Icons.copy_rounded,
+        action: () async {
+          await Clipboard.setData(ClipboardData(text: imageUrl));
+          toast(ref, 'Adresse de l’image copiée');
+        },
+      ));
+    }
+
+    if (event.selectedText != null && event.selectedText!.trim().isNotEmpty) {
+      final selected = event.selectedText!.trim();
+      entries.add((
+        label: 'Copier la sélection',
+        icon: Icons.content_copy_rounded,
+        action: () async {
+          await Clipboard.setData(ClipboardData(text: selected));
+          toast(ref, 'Texte copié');
+        },
+      ));
+    }
+
+    if (entries.isNotEmpty) entries.add((label: '', icon: Icons.remove, action: () async {}));
+    if (tab.canGoBack) {
+      entries.add((label: 'Précédent', icon: Icons.arrow_back_rounded, action: () async { nb.goBack(); }));
+    }
+    if (tab.canGoForward) {
+      entries.add((label: 'Suivant', icon: Icons.arrow_forward_rounded, action: () async { nb.goForward(); }));
+    }
+    entries.add((label: 'Actualiser', icon: Icons.refresh_rounded, action: () async { nb.reloadOrStop(); }));
+    if (!secret) {
+      entries.add((
+        label: 'Ajouter cette page aux favoris',
+        icon: Icons.star_border_rounded,
+        action: () async {
+          await _runAction('addBookmark');
+        },
+      ));
+    }
+    final pageUrl = event.pageUrl ?? tab.url;
+    if (pageUrl.isNotEmpty && pageUrl != 'about:blank') {
+      entries.add((
+        label: 'Copier l’adresse de la page',
+        icon: Icons.link_rounded,
+        action: () async {
+          await Clipboard.setData(ClipboardData(text: pageUrl));
+          toast(ref, 'Adresse de la page copiée');
+        },
+      ));
+    }
+
+    final theme = Theme.of(context);
+    final design = theme.extension<StrasseDesignTheme>();
+    final profileId = design?.profile.id ?? 'strasse';
+    final retro = profileId == 'retro';
+    final samsung = profileId == 'oneui';
+    final safari = profileId == 'ios';
+    final edge = profileId == 'fluent';
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(retro ? 2 : safari ? 13 : edge ? 8 : samsung ? 16 : 12),
+      side: retro
+          ? const BorderSide(color: Color(0xFF8DA8C0), width: 1)
+          : BorderSide(color: theme.colorScheme.outlineVariant.withOpacity(0.65)),
+    );
+    final menuColor = retro ? const Color(0xFFF3F7FB) : (design?.palette.surface ?? theme.colorScheme.surface);
+    final windowPosition = await windowManager.getPosition();
+    if (!mounted) return;
+    final size = MediaQuery.of(context).size;
+    final maxX = (size.width - 280).clamp(8.0, size.width).toDouble();
+    final maxY = (size.height - 300).clamp(8.0, size.height).toDouble();
+    final x = event.screenX == null ? 72.0 : (event.screenX! - windowPosition.dx).clamp(8.0, maxX).toDouble();
+    final y = event.screenY == null ? 88.0 : (event.screenY! - windowPosition.dy).clamp(8.0, maxY).toDouble();
+    final selected = await showMenu<int>(
+      context: context,
+      position: RelativeRect.fromLTRB(
+        x,
+        y,
+        (size.width - x - 1).clamp(0.0, size.width).toDouble(),
+        (size.height - y - 1).clamp(0.0, size.height).toDouble(),
+      ),
+      color: menuColor,
+      elevation: retro ? 3 : 9,
+      shape: shape,
+      items: [
+        for (var index = 0; index < entries.length; index++)
+          if (entries[index].label.isEmpty)
+            const PopupMenuDivider(height: 8)
+          else
+            PopupMenuItem<int>(
+              value: index,
+              height: 36,
+              child: Row(
+                children: [
+                  Icon(entries[index].icon, size: 17, color: retro ? const Color(0xFF315574) : theme.colorScheme.onSurfaceVariant),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(entries[index].label, style: TextStyle(fontSize: 12.5, color: retro ? const Color(0xFF203D58) : theme.colorScheme.onSurface))),
+                ],
+              ),
+            ),
+      ],
+    );
+    if (selected != null && selected >= 0 && selected < entries.length) {
+      await entries[selected].action();
+    }
   }
 
   void _openPanel(String p) {
@@ -379,6 +547,12 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
       }
     }
 
+    ref.listen<ContextMenuRequested?>(contextMenuProvider, (previous, next) {
+      if (next == null) return;
+      ref.read(contextMenuProvider.notifier).state = null;
+      _showDesktopContextMenu(next);
+    });
+
     ref.listen<String?>(toastProvider, (prev, next) {
       if (next == null || next.isEmpty) return;
       _toastTimer?.cancel();
@@ -428,10 +602,14 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
             if (appMode)
               _AppBarDesktop(tab: tab!)
             else ...[
-              if (safariDesktop)
+              if (safariDesktop) ...[
+                _SafariDesktopTitleBar(title: tab?.displayTitle ?? 'Safari'),
                 _SafariDesktopMenuBar(onAction: safariMenuAction),
-              if (retroDesktop)
+              ],
+              if (retroDesktop) ...[
+                _IE8TitleBar(title: tab?.displayTitle ?? 'Internet Explorer'),
                 _IE8DesktopMenuBar(onAction: ie8MenuAction),
+              ],
               if (!safariCompactTabs)
                 _TabStrip(
                   vertical: vertical,
@@ -464,6 +642,7 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    _SafariDesktopTitleBar(title: tab?.displayTitle ?? 'Safari'),
                     _SafariDesktopMenuBar(onAction: safariMenuAction),
                     if (!safariCompactTabs)
                       _TabStrip(
@@ -577,6 +756,74 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
 
 // ======================================================================= barre d'onglets
 
+class _IE8TitleBar extends StatelessWidget {
+  final String title;
+
+  const _IE8TitleBar({required this.title});
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      height: 34,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: dark
+              ? const [Color(0xFF527A9B), Color(0xFF29445E), Color(0xFF1E354B)]
+              : const [Color(0xFF83BCE9), Color(0xFFC9E5F8), Color(0xFF78AFE0)],
+        ),
+        border: Border(
+          top: BorderSide(color: Colors.white.withOpacity(0.72)),
+          bottom: BorderSide(color: dark ? const Color(0xFF172B3E) : const Color(0xFF477EAD)),
+        ),
+        boxShadow: [
+          BoxShadow(color: Colors.white.withOpacity(dark ? 0.08 : 0.36), blurRadius: 2, offset: const Offset(0, 1)),
+        ],
+      ),
+      child: Row(
+        children: [
+          const SizedBox(width: 10),
+          const Icon(Icons.public_rounded, size: 17, color: Color(0xFF164C79)),
+          const SizedBox(width: 7),
+          Expanded(
+            child: DragToMoveArea(
+              child: GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onDoubleTap: () async {
+                  if (await windowManager.isMaximized()) {
+                    await windowManager.unmaximize();
+                  } else {
+                    await windowManager.maximize();
+                  }
+                },
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    title.isEmpty ? 'Internet Explorer' : title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: dark ? Colors.white : const Color(0xFF102E4B),
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      shadows: [
+                        Shadow(color: Colors.white.withOpacity(dark ? 0.10 : 0.72), blurRadius: 2, offset: const Offset(0, 1)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const _AeroWindowButtons(),
+        ],
+      ),
+    );
+  }
+}
+
 class _IE8DesktopMenuBar extends StatelessWidget {
   final ValueChanged<String> onAction;
 
@@ -684,6 +931,67 @@ class _IE8DesktopMenuBar extends StatelessWidget {
   }
 }
 
+class _SafariDesktopTitleBar extends StatelessWidget {
+  final String title;
+
+  const _SafariDesktopTitleBar({required this.title});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final tokens = theme.extension<StrasseDesignTheme>();
+    final glass = tokens?.viewport.surfaceTreatment == SurfaceTreatment.liquid;
+    final palette = tokens?.palette;
+    final titleBar = Container(
+      height: glass ? 36 : 32,
+      decoration: BoxDecoration(
+        color: glass
+            ? (palette?.toolbar ?? theme.colorScheme.surface).withOpacity(0.66)
+            : (palette?.toolbarSecondary ?? theme.colorScheme.surfaceContainerLow),
+        border: Border(
+          bottom: BorderSide(
+            color: (palette?.divider ?? theme.colorScheme.outlineVariant)
+                .withOpacity(glass ? 0.36 : 0.72),
+          ),
+        ),
+      ),
+      child: Row(
+        children: [
+          const _SafariTrafficLights(),
+          Expanded(
+            child: DragToMoveArea(
+              child: GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onDoubleTap: () async {
+                  if (await windowManager.isMaximized()) {
+                    await windowManager.unmaximize();
+                  } else {
+                    await windowManager.maximize();
+                  }
+                },
+                child: Center(
+                  child: Text(
+                    title.isEmpty ? 'Safari' : title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: palette?.textSecondary ?? theme.colorScheme.onSurfaceVariant,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 90),
+        ],
+      ),
+    );
+    return _safariGlassSurface(context, titleBar);
+  }
+}
+
 class _SafariDesktopMenuBar extends StatelessWidget {
   final ValueChanged<String> onAction;
 
@@ -745,7 +1053,6 @@ class _SafariDesktopMenuBar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Row(
         children: [
-          const _SafariTrafficLights(),
           for (final menu in _menus)
             PopupMenuButton<String>(
               tooltip: '',
@@ -876,7 +1183,7 @@ class _TabStrip extends ConsumerWidget {
             ),
           ),
         ),
-        if (safariDesktop)
+        if (safariDesktop || design?.profile.id == 'retro')
           const SizedBox(width: 8)
         else
           const _WindowButtons(),
@@ -1037,7 +1344,7 @@ class _TabItemState extends ConsumerState<_TabItem> {
             ? (retroDesktop
                 ? const Color(0xFFDAE8F4)
                 : (palette?.selection.withOpacity(dark ? 0.55 : 0.45) ??
-                    cs.onSurface.withOpacity(0.045))
+                    cs.onSurface.withOpacity(0.045)))
             : Colors.transparent);
     final tabHeight = ((viewport?.toolbarHeight ?? 46) * 0.72)
         .clamp(28.0, 38.0);
@@ -1161,8 +1468,12 @@ class _VerticalTabs extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final st = ref.watch(browserProvider);
     final nb = ref.read(browserProvider.notifier);
-    final cs = Theme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+    final design = theme.extension<StrasseDesignTheme>();
+    final viewport = design?.viewport;
+    final palette = design?.palette;
+    final cs = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
     final rows = <Widget>[];
     String? last;
     for (final t in st.tabs) {
@@ -1254,18 +1565,35 @@ class _AppBarDesktop extends ConsumerWidget {
     final viewport = design?.viewport;
     final palette = design?.palette;
     final nb = ref.read(browserProvider.notifier);
+    final profileId = design?.profile.id ?? 'strasse';
+    final safariDesktop = profileId == 'ios';
+    final retroDesktop = profileId == 'retro';
     return Container(
-      height: viewport?.toolbarHeight ?? 42,
-      color: palette?.toolbarSecondary ?? theme.colorScheme.surfaceContainerLow,
+      height: retroDesktop ? 34 : (viewport?.toolbarHeight ?? 42),
+      decoration: BoxDecoration(
+        color: retroDesktop ? null : (palette?.toolbarSecondary ?? theme.colorScheme.surfaceContainerLow),
+        gradient: retroDesktop
+            ? const LinearGradient(colors: [Color(0xFF83BCE9), Color(0xFFC9E5F8), Color(0xFF78AFE0)], begin: Alignment.topCenter, end: Alignment.bottomCenter)
+            : null,
+        border: retroDesktop ? const Border(bottom: BorderSide(color: Color(0xFF477EAD))) : null,
+      ),
       child: Row(children: [
-        SizedBox(width: design?.profile.spacing.lg ?? 12),
+        if (safariDesktop)
+          const _SafariTrafficLights()
+        else if (retroDesktop)
+          const Padding(padding: EdgeInsets.symmetric(horizontal: 10), child: Icon(Icons.public_rounded, size: 17, color: Color(0xFF164C79)))
+        else
+          SizedBox(width: design?.profile.spacing.lg ?? 12),
         FaviconView(url: tab.url, size: viewport?.toolbarIconSize ?? 18),
         const SizedBox(width: 8),
         Expanded(
           child: DragToMoveArea(child: Align(alignment: Alignment.centerLeft, child: Text(tab.displayTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)))),
         ),
         IconButton(iconSize: viewport?.toolbarIconSize ?? 18, icon: const Icon(Icons.refresh_rounded), onPressed: nb.reloadOrStop),
-        const _WindowButtons(),
+        if (retroDesktop)
+          const _AeroWindowButtons()
+        else if (!safariDesktop)
+          const _WindowButtons(),
       ]),
     );
   }
@@ -1405,6 +1733,123 @@ class _SafariTrafficLightState extends State<_SafariTrafficLight> {
 }
 
 
+class _AeroWindowButtons extends StatefulWidget {
+  const _AeroWindowButtons();
+
+  @override
+  State<_AeroWindowButtons> createState() => _AeroWindowButtonsState();
+}
+
+class _AeroWindowButtonsState extends State<_AeroWindowButtons> with WindowListener {
+  bool _maximized = false;
+
+  @override
+  void initState() {
+    super.initState();
+    windowManager.addListener(this);
+    windowManager.isMaximized().then((value) {
+      if (mounted) setState(() => _maximized = value);
+    });
+  }
+
+  @override
+  void dispose() {
+    windowManager.removeListener(this);
+    super.dispose();
+  }
+
+  @override
+  void onWindowMaximize() {
+    if (mounted) setState(() => _maximized = true);
+  }
+
+  @override
+  void onWindowUnmaximize() {
+    if (mounted) setState(() => _maximized = false);
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(right: 8),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _AeroCaptionButton(icon: Icons.remove_rounded, width: 34, onTap: windowManager.minimize),
+            const SizedBox(width: 2),
+            _AeroCaptionButton(
+              icon: _maximized ? Icons.filter_none_rounded : Icons.crop_square_rounded,
+              width: 34,
+              onTap: () async {
+                if (_maximized) {
+                  await windowManager.unmaximize();
+                } else {
+                  await windowManager.maximize();
+                }
+              },
+            ),
+            const SizedBox(width: 3),
+            _AeroCaptionButton(icon: Icons.close_rounded, width: 46, danger: true, onTap: windowManager.close),
+          ],
+        ),
+      );
+}
+
+class _AeroCaptionButton extends StatefulWidget {
+  final IconData icon;
+  final double width;
+  final bool danger;
+  final VoidCallback onTap;
+
+  const _AeroCaptionButton({
+    required this.icon,
+    required this.width,
+    required this.onTap,
+    this.danger = false,
+  });
+
+  @override
+  State<_AeroCaptionButton> createState() => _AeroCaptionButtonState();
+}
+
+class _AeroCaptionButtonState extends State<_AeroCaptionButton> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = widget.danger
+        ? (_hovered
+            ? const [Color(0xFFFF7C7C), Color(0xFFE52D2D), Color(0xFF9D1111)]
+            : const [Color(0xFFF5B7B7), Color(0xFFCF5555), Color(0xFF8E2525)])
+        : (_hovered
+            ? const [Color(0xFFF4FCFF), Color(0xFF8CC7E9), Color(0xFF367EAF)]
+            : const [Color(0xFFE7F4FC), Color(0xFF9CC7E0), Color(0xFF5C91B5)]);
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 90),
+          width: widget.width,
+          height: 22,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: colors),
+            border: Border.all(color: widget.danger ? const Color(0xFF791919) : const Color(0xFF3F7195), width: 0.8),
+            borderRadius: BorderRadius.circular(4),
+            boxShadow: [
+              BoxShadow(color: Colors.white.withOpacity(0.56), blurRadius: 1, offset: const Offset(0, 1)),
+              BoxShadow(color: Colors.black.withOpacity(0.20), blurRadius: 2, offset: const Offset(0, 1)),
+            ],
+          ),
+          child: Icon(widget.icon, size: widget.danger ? 12 : 11, color: widget.danger ? Colors.white : const Color(0xFF153D5A)),
+        ),
+      ),
+    );
+  }
+}
+
 class _WindowButtons extends StatefulWidget {
   const _WindowButtons();
   @override
@@ -1435,11 +1880,14 @@ class _WindowButtonsState extends State<_WindowButtons> with WindowListener {
   void onWindowUnmaximize() => setState(() => _max = false);
 
   @override
-  Widget build(BuildContext context) => Row(children: [
-        _WinBtn(icon: Icons.remove_rounded, onTap: windowManager.minimize),
-        _WinBtn(icon: _max ? Icons.filter_none_rounded : Icons.crop_square_rounded, small: _max, onTap: () => _max ? windowManager.unmaximize() : windowManager.maximize()),
-        _WinBtn(icon: Icons.close_rounded, danger: true, onTap: windowManager.close),
-      ]);
+  Widget build(BuildContext context) {
+    final profileId = Theme.of(context).extension<StrasseDesignTheme>()?.profile.id ?? 'strasse';
+    return Row(children: [
+      _WinBtn(icon: Icons.remove_rounded, onTap: windowManager.minimize, profileId: profileId),
+      _WinBtn(icon: _max ? Icons.filter_none_rounded : Icons.crop_square_rounded, small: _max, onTap: () => _max ? windowManager.unmaximize() : windowManager.maximize(), profileId: profileId),
+      _WinBtn(icon: Icons.close_rounded, danger: true, onTap: windowManager.close, profileId: profileId),
+    ]);
+  }
 }
 
 class _WinBtn extends StatefulWidget {
@@ -1447,7 +1895,8 @@ class _WinBtn extends StatefulWidget {
   final VoidCallback onTap;
   final bool danger;
   final bool small;
-  const _WinBtn({required this.icon, required this.onTap, this.danger = false, this.small = false});
+  final String profileId;
+  const _WinBtn({required this.icon, required this.onTap, required this.profileId, this.danger = false, this.small = false});
   @override
   State<_WinBtn> createState() => _WinBtnState();
 }
@@ -1455,20 +1904,36 @@ class _WinBtn extends StatefulWidget {
 class _WinBtnState extends State<_WinBtn> {
   bool _h = false;
   @override
-  Widget build(BuildContext context) => MouseRegion(
-        onEnter: (_) => setState(() => _h = true),
-        onExit: (_) => setState(() => _h = false),
-        child: GestureDetector(
-          onTap: widget.onTap,
-          child: Container(
-            width: 46,
-            height: 42,
-            alignment: Alignment.center,
-            color: _h ? (widget.danger ? Colors.red : Colors.black12) : Colors.transparent,
-            child: Icon(widget.icon, size: widget.small ? 14 : 17, color: _h && widget.danger ? Colors.white : null),
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final edge = widget.profileId == 'fluent';
+    final samsung = widget.profileId == 'oneui';
+    final hoveredColor = widget.danger
+        ? const Color(0xFFE81123)
+        : edge
+            ? theme.colorScheme.primary.withOpacity(0.12)
+            : samsung
+                ? theme.colorScheme.primary.withOpacity(0.10)
+                : Colors.black.withOpacity(0.08);
+    return MouseRegion(
+      onEnter: (_) => setState(() => _h = true),
+      onExit: (_) => setState(() => _h = false),
+      child: GestureDetector(
+        onTap: widget.onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 90),
+          width: 46,
+          height: 42,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: _h ? hoveredColor : Colors.transparent,
+            borderRadius: BorderRadius.circular(edge ? 5 : samsung ? 12 : 0),
           ),
+          child: Icon(widget.icon, size: widget.small ? 14 : 17, color: _h && widget.danger ? Colors.white : theme.colorScheme.onSurface),
         ),
-      );
+      ),
+    );
+  }
 }
 
 // ======================================================================= barre de navigation + AwesomeBar

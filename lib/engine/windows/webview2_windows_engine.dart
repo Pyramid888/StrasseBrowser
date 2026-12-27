@@ -519,11 +519,52 @@ class WebView2WindowsEngine implements BrowserEngineController {
 
   Future<void> _onWebViewCreated(_WebView2Tab tab, InAppWebViewController controller) async {
     tab.controller = controller;
+    controller.addJavaScriptHandler(
+      handlerName: 'strasseContextMenu',
+      callback: (arguments) {
+        if (arguments.isEmpty || arguments.first is! Map) return null;
+        final payload = Map<String, dynamic>.from(arguments.first as Map);
+        _events.add(ContextMenuRequested(
+          tab.id,
+          payload['linkUrl'] as String?,
+          payload['imageUrl'] as String?,
+          screenX: (payload['screenX'] as num?)?.toDouble(),
+          screenY: (payload['screenY'] as num?)?.toDouble(),
+          selectedText: payload['selectedText'] as String?,
+          pageUrl: payload['pageUrl'] as String?,
+        ));
+        return null;
+      },
+    );
     await _applyPageScripts(tab, controller);
     await _refreshTab(tab);
   }
 
   static const String _isolationScriptGroupName = 'strasse-browser-isolation';
+
+  static const String _contextMenuPageScript = r'''
+    (() => {
+      if (window.__strasseContextMenuInstalled) return;
+      window.__strasseContextMenuInstalled = true;
+      document.addEventListener('contextmenu', (event) => {
+        const target = event.target instanceof Element ? event.target : null;
+        const link = target ? target.closest('a[href]') : null;
+        const image = target ? target.closest('img[src]') : null;
+        const bridge = window.flutter_inappwebview;
+        if (!bridge || typeof bridge.callHandler !== 'function') return;
+        event.preventDefault();
+        const payload = {
+          linkUrl: link ? link.href : null,
+          imageUrl: image ? (image.currentSrc || image.src || null) : null,
+          selectedText: window.getSelection ? String(window.getSelection()) : '',
+          pageUrl: location.href,
+          screenX: event.screenX,
+          screenY: event.screenY
+        };
+        bridge.callHandler('strasseContextMenu', payload).catch(() => {});
+      }, true);
+    })();
+  ''';
 
   List<UserScript> _initialUserScripts(_WebView2Tab tab) {
     if (_config?.isolationMode != true && !tab.secret) return const <UserScript>[];
@@ -543,6 +584,7 @@ class WebView2WindowsEngine implements BrowserEngineController {
     if (config == null) return;
     try {
       await c.removeUserScriptsByGroupName(groupName: _isolationScriptGroupName);
+      await c.evaluateJavascript(source: _contextMenuPageScript);
       final isolated = config.isolationMode || tab.secret;
       if (isolated) {
         await c.addUserScript(

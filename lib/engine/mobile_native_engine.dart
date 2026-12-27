@@ -172,7 +172,15 @@ class MobileNativeEngine implements BrowserEngineController {
         if (id != null) _ctrl.add(FindChanged(id, (m['current'] as num).toInt(), (m['total'] as num).toInt()));
         break;
       case 'contextMenu':
-        if (id != null) _ctrl.add(ContextMenuRequested(id, m['link'] as String?, m['image'] as String?));
+        if (id != null) {
+          _ctrl.add(ContextMenuRequested(
+            id,
+            m['link'] as String?,
+            m['image'] as String?,
+            screenX: (m['screenX'] as num?)?.toDouble(),
+            screenY: (m['screenY'] as num?)?.toDouble(),
+          ));
+        }
         break;
       case 'extensions':
         _ctrl.add(const ExtensionsChanged());

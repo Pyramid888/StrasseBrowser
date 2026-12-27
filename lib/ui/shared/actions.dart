@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart' hide Text;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:strasse_design_system/strasse_design_system.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
@@ -492,10 +493,23 @@ List<MapEntry<String, VoidCallback>> tabMenuEntries(BuildContext context, Widget
 Future<void> showTabMenu(BuildContext context, WidgetRef ref, TabState t, {Offset? position}) async {
   final entries = tabMenuEntries(context, ref, t);
   if (isDesktopPlatform && position != null) {
+    final theme = Theme.of(context);
+    final design = theme.extension<StrasseDesignTheme>();
+    final profileId = design?.profile.id ?? 'strasse';
+    final retro = profileId == 'retro';
+    final radius = profileId == 'ios' ? 13.0 : profileId == 'oneui' ? 16.0 : profileId == 'fluent' ? 8.0 : retro ? 2.0 : 12.0;
+    final overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
+    final local = overlay.globalToLocal(position);
     final r = await showMenu<int>(
       context: context,
-      position: RelativeRect.fromLTRB(position.dx, position.dy, position.dx + 1, position.dy + 1),
-      items: [for (var i = 0; i < entries.length; i++) PopupMenuItem<int>(value: i, child: Text(entries[i].key))],
+      position: RelativeRect.fromRect(Rect.fromLTWH(local.dx, local.dy, 1, 1), Offset.zero & overlay.size),
+      color: retro ? const Color(0xFFF3F7FB) : (design?.palette.surface ?? theme.colorScheme.surface),
+      elevation: retro ? 3 : 9,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(radius),
+        side: retro ? const BorderSide(color: Color(0xFF8DA8C0)) : BorderSide(color: theme.colorScheme.outlineVariant.withOpacity(0.65)),
+      ),
+      items: [for (var i = 0; i < entries.length; i++) PopupMenuItem<int>(value: i, child: Text(entries[i].key, style: TextStyle(color: retro ? const Color(0xFF203D58) : theme.colorScheme.onSurface)))],
     );
     if (r != null) entries[r].value();
     return;

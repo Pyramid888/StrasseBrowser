@@ -496,7 +496,7 @@ class StrasseAnimatedSwitcher extends StatelessWidget {
   final Duration? duration;
   final Curve? curve;
   final Curve? reverseCurve;
-  final TransitionBuilder? transitionBuilder;
+  final AnimatedSwitcherTransitionBuilder? transitionBuilder;
   final AnimatedSwitcherLayoutBuilder? layoutBuilder;
 
   const StrasseAnimatedSwitcher({
@@ -519,9 +519,7 @@ class StrasseAnimatedSwitcher extends StatelessWidget {
       duration: duration ?? motion?.standard ?? const Duration(milliseconds: 190),
       switchInCurve: curve ?? motion?.emphasizedCurve ?? Curves.easeOutCubic,
       switchOutCurve: reverseCurve ?? motion?.standardCurve ?? Curves.easeOutCubic,
-      transitionBuilder: transitionBuilder ??
-          (Widget child, Animation<double> animation) =>
-              _fadeScale(child, animation),
+      transitionBuilder: transitionBuilder ?? _fadeScale,
       layoutBuilder: layoutBuilder ?? AnimatedSwitcher.defaultLayoutBuilder,
       child: child,
     );
