@@ -573,6 +573,7 @@ class _SafariDesktopMenuBar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Row(
         children: [
+          const _SafariTrafficLights(),
           for (final menu in _menus)
             PopupMenuButton<String>(
               tooltip: '',
@@ -601,15 +602,6 @@ class _SafariDesktopMenuBar extends StatelessWidget {
                 ),
               ),
             ),
-          const Spacer(),
-          Text(
-            'Safari',
-            style: TextStyle(
-              color: palette?.textMuted ?? theme.colorScheme.onSurfaceVariant,
-              fontSize: 11,
-            ),
-          ),
-          const SizedBox(width: 10),
         ],
       ),
     );
@@ -659,7 +651,6 @@ class _TabStrip extends ConsumerWidget {
         right: 4,
       ),
       child: Row(children: [
-        if (safariDesktop) const _SafariTrafficLights(),
         if (!vertical)
           Flexible(
             child: LayoutBuilder(builder: (ctx, c) {
@@ -1420,7 +1411,6 @@ class _NavBar extends ConsumerWidget {
           : (palette?.toolbar ?? cs.surface),
       padding: EdgeInsets.symmetric(horizontal: compact ? 5 : 8),
       child: Row(children: [
-        if (safariCompactTabs) const _SafariTrafficLights(),
         for (final i in left) nav(i),
         SizedBox(width: compact ? 2 : 5),
         if (safariCompactTabs) ...[
