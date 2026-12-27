@@ -294,7 +294,388 @@ class HomeView extends ConsumerWidget {
     final tab = ref.watch(browserProvider).active;
     final secret = tab?.isSecret ?? false;
     if (secret) return const _SecretHome();
+    final profile = Theme.of(context).extension<StrasseDesignTheme>()?.profile.id;
+    if (desktop && profile == 'ios') return const _SafariDesktopHome();
     return desktop ? _DesktopHome() : _MobileHome(onSearch: onSearch);
+  }
+}
+
+class _SafariDesktopHome extends ConsumerWidget {
+  const _SafariDesktopHome();
+
+  List<HistoryItem> _frequentlyVisited(
+    Map<String, List<HistoryItem>> groups,
+  ) {
+    final counts = <String, int>{};
+    final latestByHost = <String, HistoryItem>{};
+    for (final item in groups.values.expand((items) => items)) {
+      final host = hostOf(item.url);
+      if (host.isEmpty) continue;
+      counts.update(host, (count) => count + 1, ifAbsent: () => 1);
+      latestByHost.putIfAbsent(host, () => item);
+    }
+    final hosts = counts.keys.toList()
+      ..sort((a, b) => counts[b]!.compareTo(counts[a]!));
+    return hosts.take(8).map((host) => latestByHost[host]!).toList();
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final design = theme.extension<StrasseDesignTheme>();
+    final palette = design?.palette;
+    final settings = ref.watch(settingsProvider);
+    final favourites = ref.watch(bookmarksProvider(null));
+    final history = ref.watch(historyGroupedProvider(''));
+    final stats = ref.watch(statsProvider);
+    final nb = ref.read(browserProvider.notifier);
+    final background = palette?.canvas ?? theme.colorScheme.surface;
+
+    return ColoredBox(
+      color: background,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final inset = constraints.maxWidth < 760 ? 28.0 : 64.0;
+          return Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1120),
+              child: ListView(
+                padding: EdgeInsets.fromLTRB(inset, 38, inset, 56),
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Start Page',
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: -0.25,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Customize Start Page',
+                        icon: const Icon(Icons.tune_rounded, size: 19),
+                        onPressed: () => showPanel(
+                          context,
+                          'Customize Start Page',
+                          const _SafariStartPageOptions(),
+                          width: 430,
+                          height: 360,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 22),
+                  if (settings.b('safariShowFavorites', true)) ...[
+                    _SafariStartPageHeading(
+                      title: 'Favorites',
+                      trailing: TextButton(
+                        onPressed: () => Actions.run(context, ref, 'bookmarks'),
+                        child: const Text('Show All'),
+                      ),
+                    ),
+                    const SizedBox(height: 13),
+                    favourites.when(
+                      loading: () => const SizedBox(height: 106),
+                      error: (_, __) => const SizedBox.shrink(),
+                      data: (items) {
+                        final sites = items.where((item) => !item.isFolder).take(16).toList();
+                        if (sites.isEmpty) {
+                          return const _SafariStartPageEmpty(
+                            message: 'Your Favorites will appear here.',
+                          );
+                        }
+                        return Wrap(
+                          spacing: 15,
+                          runSpacing: 16,
+                          children: [
+                            for (final item in sites)
+                              _SafariStartPageTile(
+                                title: item.title,
+                                url: item.url,
+                                onTap: () => nb.navigate(item.url),
+                              ),
+                          ],
+                        );
+                      },
+                    ),
+                  ],
+                  if (settings.b('safariShowFrequentlyVisited', true)) ...[
+                    const SizedBox(height: 34),
+                    _SafariStartPageHeading(
+                      title: 'Frequently Visited',
+                      trailing: TextButton(
+                        onPressed: () => Actions.run(context, ref, 'history'),
+                        child: const Text('Show All'),
+                      ),
+                    ),
+                    const SizedBox(height: 13),
+                    history.when(
+                      loading: () => const SizedBox(height: 100),
+                      error: (_, __) => const SizedBox.shrink(),
+                      data: (groups) {
+                        final sites = _frequentlyVisited(groups);
+                        if (sites.isEmpty) {
+                          return const _SafariStartPageEmpty(
+                            message: 'Websites you visit often will appear here.',
+                          );
+                        }
+                        return Wrap(
+                          spacing: 15,
+                          runSpacing: 16,
+                          children: [
+                            for (final item in sites)
+                              _SafariStartPageTile(
+                                title: hostOf(item.url),
+                                url: item.url,
+                                onTap: () => nb.navigate(item.url),
+                              ),
+                          ],
+                        );
+                      },
+                    ),
+                  ],
+                  if (settings.b('safariShowPrivacyReport', true)) ...[
+                    const SizedBox(height: 34),
+                    const _SafariStartPageHeading(title: 'Privacy Report'),
+                    const SizedBox(height: 13),
+                    stats.when(
+                      loading: () => const SizedBox(height: 76),
+                      error: (_, __) => const SizedBox.shrink(),
+                      data: (value) => _SafariPrivacyReportCard(
+                        today: value.today,
+                        total: value.total,
+                        onTap: () => Actions.run(context, ref, 'shield'),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _SafariStartPageHeading extends StatelessWidget {
+  final String title;
+  final Widget? trailing;
+
+  const _SafariStartPageHeading({
+    required this.title,
+    this.trailing,
+  });
+
+  @override
+  Widget build(BuildContext context) => Row(
+        children: [
+          Expanded(
+            child: Text(
+              title,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+            ),
+          ),
+          if (trailing != null) trailing!,
+        ],
+      );
+}
+
+class _SafariStartPageTile extends StatefulWidget {
+  final String title;
+  final String url;
+  final VoidCallback onTap;
+
+  const _SafariStartPageTile({
+    required this.title,
+    required this.url,
+    required this.onTap,
+  });
+
+  @override
+  State<_SafariStartPageTile> createState() => _SafariStartPageTileState();
+}
+
+class _SafariStartPageTileState extends State<_SafariStartPageTile> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = theme.extension<StrasseDesignTheme>()?.palette;
+    return SizedBox(
+      width: 112,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: GestureDetector(
+          onTap: widget.onTap,
+          child: Column(
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 120),
+                width: 76,
+                height: 76,
+                decoration: BoxDecoration(
+                  color: palette?.surface ?? theme.colorScheme.surface,
+                  borderRadius: BorderRadius.circular(13),
+                  border: Border.all(
+                    color: _hovered
+                        ? theme.colorScheme.primary.withOpacity(0.55)
+                        : (palette?.border ?? theme.colorScheme.outlineVariant)
+                            .withOpacity(0.55),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(
+                        theme.brightness == Brightness.dark ? 0.18 : 0.055,
+                      ),
+                      blurRadius: _hovered ? 14 : 8,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: Center(
+                  child: FaviconView(url: widget.url, size: 38),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                widget.title,
+                maxLines: 2,
+                textAlign: TextAlign.center,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: palette?.text ?? theme.colorScheme.onSurface,
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SafariStartPageEmpty extends StatelessWidget {
+  final String message;
+
+  const _SafariStartPageEmpty({required this.message});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 22),
+        child: Text(
+          message,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+        ),
+      );
+}
+
+class _SafariPrivacyReportCard extends StatelessWidget {
+  final int today;
+  final int total;
+  final VoidCallback onTap;
+
+  const _SafariPrivacyReportCard({
+    required this.today,
+    required this.total,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = theme.extension<StrasseDesignTheme>()?.palette;
+    return Material(
+      color: palette?.surface ?? theme.colorScheme.surface,
+      borderRadius: BorderRadius.circular(13),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(13),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(13),
+            border: Border.all(
+              color: (palette?.border ?? theme.colorScheme.outlineVariant)
+                  .withOpacity(0.6),
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                Icons.shield_outlined,
+                size: 27,
+                color: theme.colorScheme.primary,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '$today trackers blocked today',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '$total trackers blocked in total',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right_rounded, size: 18),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SafariStartPageOptions extends ConsumerWidget {
+  const _SafariStartPageOptions();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(settingsProvider);
+    final notifier = ref.read(settingsProvider.notifier);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(18, 8, 18, 16),
+      children: [
+        SwitchListTile(
+          title: const Text('Favorites'),
+          value: settings.b('safariShowFavorites', true),
+          onChanged: (value) => notifier.put('safariShowFavorites', value),
+        ),
+        SwitchListTile(
+          title: const Text('Frequently Visited'),
+          value: settings.b('safariShowFrequentlyVisited', true),
+          onChanged: (value) =>
+              notifier.put('safariShowFrequentlyVisited', value),
+        ),
+        SwitchListTile(
+          title: const Text('Privacy Report'),
+          value: settings.b('safariShowPrivacyReport', true),
+          onChanged: (value) => notifier.put('safariShowPrivacyReport', value),
+        ),
+      ],
+    );
   }
 }
 
