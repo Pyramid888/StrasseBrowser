@@ -397,6 +397,22 @@ class StrasseThemesPage extends ConsumerWidget {
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         const SizedBox(height: 18),
+        if (current == 'ios') ...[
+          Card(
+            child: SwitchListTile(
+              secondary: const Icon(Icons.blur_on_rounded),
+              title: const Text('Liquid Glass'),
+              subtitle: const Text(
+                'Désactivé par défaut : conserve le Safari classique (iOS 16, 17 et 18). '
+                'Activez cette option pour le matériau translucide, les commandes flottantes '
+                'et les effets Liquid Glass de Safari (iOS 26 et 27).',
+              ),
+              value: settings.b('safariLiquidGlass', false),
+              onChanged: (value) => notifier.put('safariLiquidGlass', value),
+            ),
+          ),
+          const SizedBox(height: 10),
+        ],
         for (final theme in _themes)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
