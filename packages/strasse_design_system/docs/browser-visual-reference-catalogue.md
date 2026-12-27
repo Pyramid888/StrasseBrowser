@@ -111,6 +111,10 @@ This catalogue records external screenshots and source pages used to study the f
 |---|---|---|
 | Official iOS 6 Safari guide | https://cdsassets.apple.com/live/6GJYWVAV/user/ma1658_iphone_ios6_user_guide.pdf#page=55 | Apple manual page documenting URL field, Reader, Reading List, bookmarks, tabs and controls |
 | Historical Safari interface article | https://www.macworld.com/article/219156/hands-on-with-ios-6-safari.html | Contemporary iOS 6 Safari interface and behavior reference |
+| iOS 6 multi-screen feature overview | https://cdn.mos.cms.futurecdn.net/mCWaV2siXt3AjcCR2SXnMZ.jpg | Composite showing iOS 6 Safari page, iCloud tabs, Reading List, history and share/action sheet |
+| iOS 6 official user guide | https://cdsassets.apple.com/live/6GJYWVAV/user/ma1658_iphone_ios6_user_guide.pdf#page=55 | Apple source for URL field, Reader, Reading List, tabs, bookmarks and landscape full-screen behavior |
+| iOS 6-era Safari screenshot reference | https://photos5.appleinsider.com/archive/safari-110607-2.png | Earlier iPhone Safari toolbar and action-sheet geometry; iOS 5, use only for shared legacy control shapes |
+| iOS 6 Reader screenshot reference | https://firt.imgix.net/img/archive/ios5-reader.png?auto=format | Reader layout and toolbar treatment; iOS 5, use only where confirmed unchanged in iOS 6 |
 
 ### Internet Explorer 8 / Windows 7 Aero
 
@@ -118,6 +122,10 @@ This catalogue records external screenshots and source pages used to study the f
 |---|---|---|
 | IE8 window and command bar | https://windows-cdn.softpedia.com/screenshots/Internet-Explorer-8_8.png | Aero frame, address/search area, command bar and status bar |
 | IE8 customization article | https://blogs.windows.com/windowsexperience/2008/08/29/customize-ie8-beta-2-to-fit-your-needs/ | Contemporary Microsoft article about IE8 toolbar and command customization |
+| IE8 View menu | https://windows-cdn.softpedia.com/screenshots/Internet-Explorer-8_7.png | Toolbar visibility and locking menu: Menu, Favorites, Command and Status bars |
+| IE8 Tools menu and Aero frame | https://learn.microsoft.com/en-us/windows/win32/uxguide/images/win-window-frames-image9.png | Microsoft screenshot showing Aero frame, Favorites bar, command toolbar and Tools menu |
+| IE8 Windows desktop interface | https://www.pngkit.com/png/detail/756-7568146_internet-explorer-8.png | Full browser window with classic menu bar, address field, tabs and status bar |
+| IE8 command menu | https://imag.malavida.com/mvimgbig/download-fs/internet-explorer-8-4380-2.jpg | Full-height command menu and classic browser chrome |
 
 ## Coverage and implementation checklist
 
