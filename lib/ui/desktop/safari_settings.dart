@@ -212,14 +212,29 @@ class _SafariPreferencesWindowState
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _sectionTitle('Disposition des onglets'),
+            _choiceRow(
+              title: 'Disposition de la barre d’onglets',
+              subtitle: 'Séparée : les onglets restent sous la barre d’outils. Compacte : ils sont intégrés à la barre d’outils.',
+              control: DropdownButton<String>(
+                value: settings.str('safariMacTabLayout', 'separate'),
+                underline: const SizedBox.shrink(),
+                items: const [
+                  DropdownMenuItem(value: 'separate', child: Text('Séparée')),
+                  DropdownMenuItem(value: 'compact', child: Text('Compacte')),
+                ],
+                onChanged: (value) {
+                  if (value != null) _put('safariMacTabLayout', value);
+                },
+              ),
+            ),
             _checkRow(
-              title: 'Afficher les onglets verticalement dans une barre latérale',
-              subtitle: 'Utilise une liste persistante à gauche de la fenêtre.',
+              title: 'Afficher les onglets verticalement dans la barre latérale',
+              subtitle: 'Safari 27.3 ou ultérieur.',
               value: settings.b('verticalTabs', false),
               onChanged: (value) => _put('verticalTabs', value),
             ),
             _checkRow(
-              title: 'Mode compact de la barre d’onglets',
+              title: 'Mode compact de l’interface',
               value: settings.b('desktopCompactMode', false),
               onChanged: (value) => _put('desktopCompactMode', value),
             ),
