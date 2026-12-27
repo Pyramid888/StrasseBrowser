@@ -200,6 +200,7 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
       'desktopCompactMode',
       design?.viewport.usesCompactChrome ?? false,
     );
+    final safariDesktop = design?.profile.id == 'ios';
     final appMode = tab?.appMode ?? false;
 
     ref.listen<String?>(toastProvider, (prev, next) {
@@ -225,6 +226,7 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
                 _TabStrip(
                   vertical: vertical,
                   compact: compact,
+                  safariDesktop: safariDesktop,
                   onTabList: () => showTabListPopover(context, ref),
                 ),
                 _NavBar(barKey: _bar, onAction: _runAction, compact: compact),
@@ -330,8 +332,14 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
 class _TabStrip extends ConsumerWidget {
   final bool vertical;
   final bool compact;
+  final bool safariDesktop;
   final VoidCallback onTabList;
-  const _TabStrip({required this.vertical, required this.compact, required this.onTabList});
+  const _TabStrip({
+    required this.vertical,
+    required this.compact,
+    required this.safariDesktop,
+    required this.onTabList,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -357,6 +365,7 @@ class _TabStrip extends ConsumerWidget {
         right: 4,
       ),
       child: Row(children: [
+        if (safariDesktop) const _SafariTrafficLights(),
         if (!vertical)
           Flexible(
             child: LayoutBuilder(builder: (ctx, c) {
@@ -410,7 +419,10 @@ class _TabStrip extends ConsumerWidget {
             ),
           ),
         ),
-        const _WindowButtons(),
+        if (safariDesktop)
+          const SizedBox(width: 8)
+        else
+          const _WindowButtons(),
       ]),
     );
   }
@@ -551,6 +563,7 @@ class _TabItemState extends ConsumerState<_TabItem> {
     final palette = design?.palette;
     final geometry = design?.profile.geometry;
     final sel = widget.selected;
+    final safariDesktop = design?.profile.id == 'ios';
     final color = sel
         ? (palette?.surface ?? cs.surface)
         : (_hover
@@ -580,14 +593,25 @@ class _TabItemState extends ConsumerState<_TabItem> {
             padding: EdgeInsets.only(left: t.pinned ? 0 : 11, right: 5),
             decoration: BoxDecoration(
               color: color,
-              borderRadius: BorderRadius.circular(tabRadius),
-              border: Border.all(
-                color: accent != null
-                    ? accent.withOpacity(sel ? 0.70 : 0.38)
-                    : (sel ? cs.outlineVariant.withOpacity(0.72) : Colors.transparent),
-                width: sel ? 1.0 : 0.7,
-              ),
-              boxShadow: sel
+              borderRadius: safariDesktop
+                  ? const BorderRadius.vertical(top: Radius.circular(8))
+                  : BorderRadius.circular(tabRadius),
+              border: safariDesktop
+                  ? Border(
+                      bottom: BorderSide(
+                        color: sel
+                            ? (palette?.surface ?? cs.surface)
+                            : (palette?.divider ?? cs.outlineVariant),
+                        width: sel ? 1.5 : 0.8,
+                      ),
+                    )
+                  : Border.all(
+                      color: accent != null
+                          ? accent.withOpacity(sel ? 0.70 : 0.38)
+                          : (sel ? cs.outlineVariant.withOpacity(0.72) : Colors.transparent),
+                      width: sel ? 1.0 : 0.7,
+                    ),
+              boxShadow: !safariDesktop && sel
                   ? [
                       BoxShadow(
                         color: Colors.black.withOpacity(dark ? 0.16 : 0.055),
@@ -734,6 +758,140 @@ class _AppBarDesktop extends ConsumerWidget {
     );
   }
 }
+
+
+class _SafariTrafficLights extends StatefulWidget {
+  const _SafariTrafficLights();
+
+  @override
+  State<_SafariTrafficLights> createState() => _SafariTrafficLightsState();
+}
+
+class _SafariTrafficLightsState extends State<_SafariTrafficLights>
+    with WindowListener {
+  bool _maximized = false;
+
+  @override
+  void initState() {
+    super.initState();
+    windowManager.addListener(this);
+    windowManager.isMaximized().then((value) {
+      if (mounted) setState(() => _maximized = value);
+    });
+  }
+
+  @override
+  void dispose() {
+    windowManager.removeListener(this);
+    super.dispose();
+  }
+
+  @override
+  void onWindowMaximize() {
+    if (mounted) setState(() => _maximized = true);
+  }
+
+  @override
+  void onWindowUnmaximize() {
+    if (mounted) setState(() => _maximized = false);
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(left: 12, right: 12),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _SafariTrafficLight(
+              color: const Color(0xFFFF5F57),
+              tooltip: 'Fermer la fenêtre',
+              onTap: windowManager.close,
+            ),
+            const SizedBox(width: 8),
+            _SafariTrafficLight(
+              color: const Color(0xFFFFBD2E),
+              tooltip: 'Réduire la fenêtre',
+              onTap: windowManager.minimize,
+            ),
+            const SizedBox(width: 8),
+            _SafariTrafficLight(
+              color: const Color(0xFF28C840),
+              tooltip: _maximized ? 'Restaurer la fenêtre' : 'Agrandir la fenêtre',
+              onTap: () async {
+                if (_maximized) {
+                  await windowManager.unmaximize();
+                } else {
+                  await windowManager.maximize();
+                }
+              },
+            ),
+          ],
+        ),
+      );
+}
+
+class _SafariTrafficLight extends StatefulWidget {
+  final Color color;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  const _SafariTrafficLight({
+    required this.color,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  @override
+  State<_SafariTrafficLight> createState() => _SafariTrafficLightState();
+}
+
+class _SafariTrafficLightState extends State<_SafariTrafficLight> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+        message: widget.tooltip,
+        child: MouseRegion(
+          onEnter: (_) => setState(() => _hovered = true),
+          onExit: (_) => setState(() => _hovered = false),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: widget.onTap,
+            child: SizedBox(
+              width: 18,
+              height: 24,
+              child: Center(
+                child: Container(
+                  width: 12,
+                  height: 12,
+                  decoration: BoxDecoration(
+                    color: widget.color,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: widget.color.withOpacity(0.82),
+                      width: 0.7,
+                    ),
+                    boxShadow: _hovered
+                        ? [
+                            BoxShadow(
+                              color: widget.color.withOpacity(0.35),
+                              blurRadius: 4,
+                              spreadRadius: 0.5,
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: _hovered
+                      ? const Icon(Icons.close_rounded, size: 8, color: Color(0x66000000))
+                      : null,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
 
 class _WindowButtons extends StatefulWidget {
   const _WindowButtons();
