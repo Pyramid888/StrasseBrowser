@@ -224,3 +224,19 @@ The settings surface should be treated as a first-class Safari screen, not as a 
 ## Version separation rule
 
 The Safari theme registry now treats the default iOS/macOS profile as the classic family. Liquid Glass is an explicit user preference, stored separately from the theme ID. A screenshot from iOS 26/27 must never be used to tune the classic profile, and a screenshot from iOS 16/17/18 must never be used to tune the Liquid Glass profile.
+
+
+## Further screenshot sources — complete settings surfaces
+
+| Browser / platform | Screenshot or documentation | Screen coverage |
+|---|---|---|
+| Chrome desktop settings (real screenshot, 2026 Chrome build) | https://www.fda.gov/media/190864/download#page=6 | Full settings sidebar: You and Google, Autofill, Privacy, Performance, Appearance, Search engine, Startup, Languages, Downloads, Accessibility, System, Reset, Extensions and About |
+| Chrome mobile/desktop settings taxonomy | https://support.google.com/chrome/answer/17561599 | Google help coverage for appearance, language, accessibility, site permissions, camera/microphone and performance |
+| Samsung Browser privacy dashboard | https://www.samsung.com/us/support/answer/ANS10012963/ | Official mobile screenshots of menu > Privacy, blocked tracker/ads count, protection toggles and reset |
+| Samsung Browser menu customization | https://www.samsung.com/us/apps/samsung-browser/ | Official screenshot sequence for Tools > Settings > Layout and menus > Customize menus, including toolbar action arrangement |
+| Samsung Internet menu and privacy settings | https://static1.squarespace.com/static/51dc541ce4b03ebab8c5c88c/t/660734c203de1c43d9cb1914/1711748294007/NNEDV_Browser%2BPrivacy%2BSettings_2024.pdf#page=34 | Composite screenshots of the four-column mobile action menu, Internet settings, privacy dashboard and personal data |
+| Samsung Internet privacy and site/download controls | https://pegasus.net.au/wp-content/uploads/Web-Browser-Troubleshooting-Tips-V2-16072024.pdf#page=4 | Screenshots of menu, Privacy and security, Sites and downloads, Smart anti-tracking, unwanted-page blocking and warning toggles |
+| Edge Android settings and tracking protection | https://blog.en.uptodown.com/edge-vs-chrome-android-comparison-benchmark/ | Mobile settings home and detailed Basic / Balanced / Strict tracking prevention |
+| Internet Explorer Internet Options dialog | https://docs.oracle.com/cd/E91258_01/PDF/8.0.0.0.0/grc8.0_ig_1ed.pdf#page=147 | Seven-tab legacy Internet Options window and Website Data Settings |
+| Internet Explorer 8 Security tab | https://www.smtb.jp/business/dc/web/help/pcsecurity/Windowsvista_ie8.pdf#page=1 | Tools menu and classic Internet Options dialog with Security zones |
+| Safari macOS settings panes | https://support.apple.com/en-euro/guide/safari/ibrwcd8bc28e/27.0/mac/27 | Official pane inventory: General, Tabs, AutoFill, Search, Security, Privacy, Websites, Profiles, Extensions and Advanced |
