@@ -50,6 +50,7 @@ class SettingsNotifier extends StateNotifier<BrowserSettings> {
         'uiTheme': value.str('uiTheme', 'strasse'),
         'safariLiquidGlass': value.b('safariLiquidGlass', false),
         'safariMacLiquidGlass': value.b('safariMacLiquidGlass', false),
+        'safariMacTabLayout': value.str('safariMacTabLayout', 'separate'),
         'themeMode': value.themeMode,
         'themePreset': value.str('themePreset', 'default'),
         'amoled': value.b('amoled', false),
