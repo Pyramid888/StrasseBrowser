@@ -57,6 +57,60 @@ ThemeData strasseUiTheme(
   );
 }
 
+/// Applies the legacy surface contract without changing the selected profile.
+ThemeData _withLegacyPalette(
+  ThemeData base, {
+  Color? canvas,
+  Color? surface,
+  Color? accent,
+  Color? toolbar,
+  Color? toolbarSecondary,
+}) {
+  final tokens = base.extension<StrasseDesignTheme>();
+  if (tokens == null) {
+    return base.copyWith(
+      scaffoldBackgroundColor: canvas,
+      canvasColor: surface,
+    );
+  }
+
+  final current = tokens.palette;
+  final palette = DesignPalette(
+    accent: accent ?? current.accent,
+    accentSecondary: current.accentSecondary,
+    onAccent: current.onAccent,
+    canvas: canvas ?? current.canvas,
+    surface: surface ?? current.surface,
+    surfaceRaised: current.surfaceRaised,
+    surfaceSunken: current.surfaceSunken,
+    surfaceOverlay: current.surfaceOverlay,
+    text: current.text,
+    textSecondary: current.textSecondary,
+    textMuted: current.textMuted,
+    border: current.border,
+    divider: current.divider,
+    focus: accent ?? current.focus,
+    positive: current.positive,
+    warning: current.warning,
+    danger: current.danger,
+    selection: current.selection,
+    toolbar: toolbar ?? current.toolbar,
+    toolbarSecondary: toolbarSecondary ?? current.toolbarSecondary,
+    activeControl: accent ?? current.activeControl,
+    inactiveControl: current.inactiveControl,
+  );
+  return base.copyWith(
+    colorScheme: palette.toColorScheme(tokens.brightness),
+    scaffoldBackgroundColor: palette.canvas,
+    canvasColor: palette.surface,
+    dividerColor: palette.divider,
+    appBarTheme: base.appBarTheme.copyWith(
+      backgroundColor: palette.toolbar,
+    ),
+    extensions: [tokens.copyWith(palette: palette)],
+  );
+}
+
 /// Legacy convenience wrappers retained for existing screens.
 ThemeData mobileTheme(Brightness brightness, {bool secret = false}) {
   if (secret) {
@@ -79,18 +133,36 @@ ThemeData mobileTheme(Brightness brightness, {bool secret = false}) {
       ),
     );
   }
-  return strasseUiTheme(
+
+  final isDark = brightness == Brightness.dark;
+  final base = strasseUiTheme(
     brightness,
     'strasse',
     desktop: false,
   );
+  return _withLegacyPalette(
+    base,
+    canvas: isDark ? StrasseColors.mobileBgDark : StrasseColors.mobileBgLight,
+    accent: StrasseColors.blue,
+  );
 }
 
-ThemeData desktopTheme(Brightness brightness) => strasseUiTheme(
-      brightness,
-      'strasse',
-      desktop: true,
-    );
+ThemeData desktopTheme(Brightness brightness) {
+  final isDark = brightness == Brightness.dark;
+  final base = strasseUiTheme(
+    brightness,
+    'strasse',
+    desktop: true,
+  );
+  return _withLegacyPalette(
+    base,
+    canvas: isDark ? StrasseColors.desktopPageDark : StrasseColors.desktopPageLight,
+    surface: isDark ? StrasseColors.toolbarDark : StrasseColors.toolbarLight,
+    accent: isDark ? StrasseColors.desktopAccentDark : StrasseColors.desktopAccentLight,
+    toolbar: isDark ? StrasseColors.toolbarDark : StrasseColors.toolbarLight,
+    toolbarSecondary: isDark ? StrasseColors.stripDark : StrasseColors.stripLight,
+  );
+}
 
 ThemeData withAccent(
   ThemeData base,
