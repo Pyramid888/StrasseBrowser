@@ -817,6 +817,7 @@ class _TabItem extends ConsumerStatefulWidget {
   final bool compact;
   final TabGroup? group;
   const _TabItem({
+    super.key,
     required this.tab,
     required this.width,
     required this.selected,
