@@ -75,21 +75,25 @@ class StrasseDesignSystem {
     required Brightness brightness,
     required DesignTarget target,
     bool safariLiquidGlass = false,
+    bool safariDesktopLiquidGlass = false,
   }) {
     final selected = profile(profileId);
     var viewport = selected.viewportFor(target);
-    if (selected.id == 'ios' && safariLiquidGlass) {
+    if (selected.id == 'ios' && target == DesignTarget.desktop) {
+      if (safariDesktopLiquidGlass) {
+        viewport = viewport.copyWith(
+          surfaceTreatment: SurfaceTreatment.liquid,
+          overlayOpacity: 0.72,
+          blurSigma: 28,
+          usesFloatingControls: true,
+        );
+      }
+    } else if (selected.id == 'ios' && safariLiquidGlass) {
       viewport = viewport.copyWith(
-        surfaceTreatment: target == DesignTarget.desktop
-            ? SurfaceTreatment.translucent
-            : SurfaceTreatment.liquid,
-        overlayOpacity: target == DesignTarget.mobile ? 0.82 : 0.88,
-        blurSigma: target == DesignTarget.mobile
-            ? 24
-            : target == DesignTarget.tablet
-                ? 20
-                : 16,
-        usesFloatingControls: target != DesignTarget.desktop,
+        surfaceTreatment: SurfaceTreatment.liquid,
+        overlayOpacity: target == DesignTarget.mobile ? 0.82 : 0.84,
+        blurSigma: target == DesignTarget.mobile ? 24 : 20,
+        usesFloatingControls: true,
       );
     }
     return StrasseDesignTheme(
@@ -108,6 +112,7 @@ class StrasseDesignSystem {
     bool highContrast = false,
     bool amoled = false,
     bool safariLiquidGlass = false,
+    bool safariDesktopLiquidGlass = false,
   }) {
     final tokens = tokensFor(
       profileId: profileId,
@@ -116,6 +121,7 @@ class StrasseDesignSystem {
       amoled: amoled,
       highContrast: highContrast,
       safariLiquidGlass: safariLiquidGlass,
+      safariDesktopLiquidGlass: safariDesktopLiquidGlass,
     );
     final profile = tokens.profile;
     final palette = tokens.palette;
@@ -306,12 +312,14 @@ class StrasseDesignSystem {
     bool highContrast = false,
     bool amoled = false,
     bool safariLiquidGlass = false,
+    bool safariDesktopLiquidGlass = false,
   }) {
     final base = tokens(
       profileId: profileId,
       brightness: brightness,
       target: target,
       safariLiquidGlass: safariLiquidGlass,
+      safariDesktopLiquidGlass: safariDesktopLiquidGlass,
     );
     var palette = base.palette;
     if (amoled && brightness == Brightness.dark) {
